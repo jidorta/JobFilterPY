@@ -209,11 +209,9 @@ def procesar(filas):
     vistas = set()
 
     # 2. Recorremos las ofertas
-    for fila in filas:
-        limpia, motivos = limpiar(fila)
-
+    for fila in filas:        
         # 3. Limpiamos y validamos cada ofert
-        limpia, motivos = limpiar(fila)
+        limpia, motivos = limpiar(fila.copy())
 
         # 4. Creamos una clave para detectar duplicados
         clave = (
@@ -227,13 +225,16 @@ def procesar(filas):
         if not motivos and clave in vistas:
             motivos.append("duplicada")
 
-        # 6. Clasificamos la oferta
+        # 6. Clasificamos la oferta conservando el texto original
+        salida = limpia.copy()
+        salida["nombre"] = fila["nombre"]
+        salida["descripcion"] = fila["descripcion"]
 
         if motivos:
-            limpia["motivo"] = ", ".join(motivos)
-            rechazadas.append(limpia)
+            salida["motivo"] = ", ".join(motivos)
+            rechazadas.append(salida)
         else:
-            validas.append(limpia)
+            validas.append(salida)
             vistas.add(clave)
 
     # 7. Devolvemos las dos listas            
