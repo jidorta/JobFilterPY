@@ -1,0 +1,76 @@
+from script.filtrar_ofertas import(
+    DATOS,
+    buscar_palabras,
+    correo_valido,
+    leer_csv,
+    normalizar_correo,
+    normalizar_fecha,
+    normalizar_texto,
+    procesar,
+)
+
+def test_normalizar_texto():
+    assert normalizar_texto("  PROGRAMADOR   JAVA ") == "programador java"
+    assert normalizar_texto("Microinformático") == "microinformatico"
+    assert normalizar_texto("TÉCNICO DE SISTEMAS") == "tecnico de sistemas"
+    assert normalizar_texto("") == ""
+    assert normalizar_texto(None) == ""
+
+def test_normalizar_correo():
+    assert normalizar_correo("  RRHH@EMPRESA.COM ") == "rrhh@empresa.com"
+    assert normalizar_correo("Empleo@Empresa.ES") == "empleo@empresa.es"
+    assert normalizar_correo("") == ""
+    assert normalizar_correo(None) == ""
+
+def test_correo_valido():
+    assert correo_valido("empleo@empresa.com")
+    assert correo_valido("rrhh@empresa.es")
+    assert correo_valido("trabajo@empresa.org")
+
+    assert not correo_valido("@empresa.com")
+    assert not correo_valido("empleoempresa.com")
+    assert not correo_valido("empleo@@empresa.com")
+    assert not correo_valido("empleo@empresa")
+    assert not correo_valido("empleo@.com")
+    assert not correo_valido("empleo@empresa.net")
+    assert not correo_valido("empleo empresa@gmail.com")
+    assert not correo_valido("")
+
+def test_normalizar_fecha():
+    assert normalizar_fecha("13/12/2026") == "2026-12-13"
+    assert normalizar_fecha("2026-12-13") == "2026-12-13"
+    assert normalizar_fecha("  05/01/2026 ") == "2026-01-05"
+
+def test_buscar_palabras():
+    assert buscar_palabras("Backend remoto", "Experiencia en Python") == ["python"]
+    assert buscar_palabras("Técnico Microinformático", "Soporte técnico") == ["microinformatico"]
+    assert buscar_palabras("Administrador de Sistemas", "Linux") == ["sistemas"]
+    assert buscar_palabras("Administrativo", "Gestión de facturas") == []
+    assert buscar_palabras("Frontend", "JavaScript") == []
+
+def test_procesar_clasifica_todas_las_ofertas():
+    filas = leer_csv(DATOS / "ofertas.csv")
+    validas, rechazadas = procesar(filas)
+
+    assert len(validas) + len(rechazadas) == len(filas)
+    assert all("motivo" not in oferta for oferta in validas)
+    assert all("motivo" in oferta for oferta in rechazadas)
+
+def test_procesar_rechaza_duplicados_y_conserva_el_texto():
+    oferta = {
+        "fecha": "2026-12-13",
+        "nombre": "Técnico microinformático",
+        "descripcion": "Atención a usuarios",
+        "correo": "rrhh@empresa.com",
+    }
+
+    validas,rechazadas = procesar([oferta,oferta.copy()])
+
+    assert len(validas) == 1
+    assert len(rechazadas) == 1
+    assert validas[0]["coincidencias"] == "microinformatico"
+    assert rechazadas[0]["motivo"] == "duplicada"
+
+    for resultado in (validas[0],rechazadas[0]):
+        assert resultado["nombre"] == oferta["nombre"]
+        assert resultado["descripcion"] == oferta["descripcion"]
