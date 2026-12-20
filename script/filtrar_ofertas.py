@@ -11,6 +11,8 @@ DOMINIOS = (".org", ".com", ".es")
 COLUMNAS = ["fecha", "nombre", "descripcion", "correo"]
 PALABRAS ={
     "programador": "programador",
+    "programadora": "programador",
+    "desarrollador": "programador",
     "java" : "java",
     "python" : "python",
     "sistemas" : "sistemas",

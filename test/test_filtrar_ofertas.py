@@ -48,6 +48,9 @@ def test_buscar_palabras():
     assert buscar_palabras("Administrativo", "Gestión de facturas") == []
     assert buscar_palabras("Frontend", "JavaScript") == []
 
+def test_buscar_palabras_agrupa_variantes_sin_duplicarlas():
+    assert buscar_palabras("Programadora", "Buscamos desarrollador") == ["programador"]
+
 def test_procesar_clasifica_todas_las_ofertas():
     filas = leer_csv(DATOS / "ofertas.csv")
     validas, rechazadas = procesar(filas)
