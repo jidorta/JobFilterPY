@@ -16,7 +16,8 @@ palabras clave previamente configuradas.
 - Eliminación de espacios y tildes.
 - Validación de correos electrónicos.
 - Validación y normalización de fechas.
-- Filtrado mediante palabras clave.
+- Detección de modalidad a partir de la descripción de la oferta.
+- Búsqueda por palabra clave y modalidad, por separado o combinadas.
 - Detección de ofertas duplicadas.
 - Clasificación de ofertas válidas y rechazadas.
 - Exportación de resultados a CSV.
@@ -29,30 +30,53 @@ palabras clave previamente configuradas.
 - Datetime
 - Expresiones regulares
 - Unicodedata
+- argparse
 
 ## Ejecución
 
-Desde la raíz del proyecto:
+Desde la raíz del proyecto, ejecuta el script para procesar `datos/ofertas.csv`:
 
-```bash
+```powershell
 python script/filtrar_ofertas.py
 ```
 
-No requiere dependencias externas.
+Para buscar ofertas por palabra clave y modalidad:
+
+```powershell
+python script/filtrar_ofertas.py --palabra JAVA --modalidad remoto
+```
+
+Con el CSV de ejemplo, esta búsqueda devuelve «Programador Java».
+Puedes usar `--palabra` y `--modalidad` por separado o combinarlos.
+Las modalidades disponibles son `remoto`, `hibrido` y `sin_confirmar`.
+
+El script utiliza la biblioteca estándar de Python.
 
 ## Resultados
 
-La aplicación genera automáticamente dos archivos:
+La aplicación genera estos archivos en `salidas/`:
 
-- ofertas-validas.csv
-- ofertas-rechazadas.csv
+- `ofertas-validas.csv` contiene las ofertas válidas.
+- `ofertas-rechazadas.csv` contiene las ofertas rechazadas y el motivo del rechazo.
 
-Las ofertas rechazadas incluyen el motivo del rechazo.
+Cuando indicas una palabra clave o una modalidad, la aplicación también
+muestra las coincidencias en la terminal y las guarda en `ofertas-filtradas.csv`.
+Cada búsqueda reemplaza ese archivo. Si no hay coincidencias, solo se guarda
+la cabecera.
+
+## Pruebas
+
+Para instalar `pytest` y ejecutar las pruebas desde la raíz del proyecto:
+
+```powershell
+python -m pip install pytest
+python -m pytest -q
+```
 
 ## Futuras mejoras
 
 - Generación de informes estadísticos.
-- Filtrado por ubicación y modalidad de trabajo.
+- Filtrado por ubicación
 - Integración con API de empleo.
 - Persistencia en base de datos.
 - Incorporación de inteligencia artificial.
