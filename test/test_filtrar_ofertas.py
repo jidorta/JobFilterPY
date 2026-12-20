@@ -1,3 +1,5 @@
+from script.filtrar_ofertas import detectar_modalidad, filtrar_por_modalidad
+
 from script.filtrar_ofertas import(
     DATOS,
     buscar_palabras,
@@ -7,6 +9,7 @@ from script.filtrar_ofertas import(
     normalizar_fecha,
     normalizar_texto,
     procesar,
+    detectar_modalidad,
 )
 
 def test_normalizar_texto():
@@ -58,6 +61,25 @@ def test_procesar_clasifica_todas_las_ofertas():
     assert len(validas) + len(rechazadas) == len(filas)
     assert all("motivo" not in oferta for oferta in validas)
     assert all("motivo" in oferta for oferta in rechazadas)
+
+def test_detectar_modalidad():
+    assert detectar_modalidad("Trabajo 100 % remoto") == "remoto"
+    assert detectar_modalidad("Modelo HÍBRIDO") == "hibrido"
+    assert detectar_modalidad("Posibilidad de teletrabajo") == "sin_confirmar"
+
+def test_filtrar_por_modalidad_devuelve_solo_ofertas_remotas():
+    oferta_remota = {"nombre": "Programador Java", "modalidad": "remoto"}
+    oferta_hibrida = {"nombre": "Backend Python", "modalidad": "hibrido"}
+    oferta_sin_confirmar = {
+        "nombre": "Técnico microinformático",
+        "modalidad": "sin_confirmar",
+    }
+
+    ofertas = [oferta_remota, oferta_hibrida, oferta_sin_confirmar]
+
+    resultado = filtrar_por_modalidad(ofertas,"remoto")
+
+    assert resultado == [oferta_remota]
 
 def test_procesar_rechaza_duplicados_y_conserva_el_texto():
     oferta = {

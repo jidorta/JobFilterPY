@@ -1,6 +1,7 @@
 import csv
 import re
 import unicodedata
+import argparse
 from datetime import datetime
 from pathlib import Path
 
@@ -29,6 +30,18 @@ def normalizar_texto(texto: str):
     )
     
     return texto
+
+def detectar_modalidad(descripcion):
+    """Identifica la modalidad a partir de frases explícitas."""
+    texto = normalizar_texto(descripcion)
+
+    if "hibrido" in texto:
+        return "hibrido"
+
+    if "100 % remoto" in texto or "100% remoto" in texto:
+        return "remoto"
+
+    return "sin_confirmar" 
 
 def normalizar_correo(correo: str):
    # Elimina espacios y convierte a minúsculas
@@ -158,6 +171,7 @@ def procesar(filas):
         salida = limpia.copy()
         salida["nombre"] = fila["nombre"]
         salida["descripcion"] = fila["descripcion"]
+        salida["modalidad"] = detectar_modalidad(salida["descripcion"])
 
         if motivos:
             salida["motivo"] = ", ".join(motivos)
@@ -169,6 +183,13 @@ def procesar(filas):
     # 7. Devolvemos las dos listas            
     return validas, rechazadas
 
+def filtrar_por_modalidad(ofertas,modalidad):
+    """Devuelve las ofertas que coinciden con la modalidad solicitada"""
+    return [
+        oferta for oferta in ofertas
+        if oferta["modalidad"] == modalidad
+    ]
+
 def escribir_csv(ruta, filas, columnas):
     """Escribe un CSV con las filas y columnas especificadas"""
     with open(ruta, "w", newline="", encoding="utf-8") as archivo:
@@ -178,6 +199,18 @@ def escribir_csv(ruta, filas, columnas):
 
 def main():
     """Ejecuta el proceso de filtrado de ofertas"""
+    parser = argparse.ArgumentParser(description="Filtra ofertas de empleo.")
+    parser.add_argument(
+        "--modalidad",
+        choices=["remoto","hibrido", "sin_confirmar"],
+        help="Muestra las ofertas válidas de esta modalidad.",
+    )
+    parser.add_argument(
+        "--palabra",
+        help="Filtra por una palabra clave, como java o python.",
+    )
+    argumentos = parser.parse_args()
+
     # 1. Leemos las ofertas
     filas = leer_csv(DATOS / "ofertas.csv")
 
@@ -193,7 +226,8 @@ def main():
         "nombre",
         "descripcion",
         "correo",
-        "coincidencias"
+        "coincidencias",
+        "modalidad",
     ]
     # 3. Guardamos los resultados
       # Guardamos las ofertas válidas
@@ -209,6 +243,25 @@ def main():
         rechazadas,
         columnas + ["motivo"]
     )
+
+    if argumentos.modalidad or argumentos.palabra:
+        resultados = validas
+
+        if argumentos.modalidad:
+            resultados = filtrar_por_modalidad(resultados,argumentos.modalidad)
+
+    if argumentos.palabra:
+        palabra = normalizar_texto(argumentos.palabra)
+        palabra = PALABRAS.get(palabra,palabra)
+
+        resultados = [
+            oferta for oferta in resultados
+            if palabra in oferta["coincidencias"].split(", ")
+        ]
+
+    print (f"Ofertas encontradas: {len(resultados)}")
+    for oferta in resultados:
+        print(oferta["nombre"])
 
 if __name__ == "__main__":
     main()
