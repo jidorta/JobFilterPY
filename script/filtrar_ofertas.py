@@ -259,6 +259,9 @@ def main():
             if palabra in oferta["coincidencias"].split(", ")
         ]
 
+    ruta_filtradas = SALIDAS / "ofertas-filtradas.csv"
+    escribir_csv(ruta_filtradas,resultados,columnas)
+
     print (f"Ofertas encontradas: {len(resultados)}")
     for oferta in resultados:
         print(oferta["nombre"])
