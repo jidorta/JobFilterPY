@@ -1,5 +1,6 @@
 import csv
 import re
+import json
 import unicodedata
 import argparse
 from datetime import datetime
@@ -10,15 +11,8 @@ DATOS = BASE / "datos"
 SALIDAS = BASE / "salidas"
 DOMINIOS = (".org", ".com", ".es")
 COLUMNAS = ["fecha", "nombre", "descripcion", "correo"]
-PALABRAS ={
-    "programador": "programador",
-    "programadora": "programador",
-    "desarrollador": "programador",
-    "java" : "java",
-    "python" : "python",
-    "sistemas" : "sistemas",
-    "microinformatico" : "microinformatico"
-}
+with (DATOS / "palabras_clave.json").open(encoding="utf-8") as archivo:
+    PALABRAS = json.load(archivo)
 
 def normalizar_texto(texto: str):
     """Elimina espacios sobrantes, tildes y convierte a minúsculas."""
