@@ -1,4 +1,4 @@
-from script.filtrar_ofertas import detectar_modalidad, filtrar_por_modalidad
+from script.filtrar_ofertas import buscar_ofertas, detectar_modalidad, filtrar_por_modalidad
 
 from script.filtrar_ofertas import(
     DATOS,
@@ -53,6 +53,17 @@ def test_buscar_palabras():
 
 def test_buscar_palabras_agrupa_variantes_sin_duplicarlas():
     assert buscar_palabras("Programadora", "Buscamos desarrollador") == ["programador"]
+
+def test_buscar_ofertas_combina_palabra_y_modalidad():
+    java_remoto =  {"coincidencias": "programador, java", "modalidad": "remoto"}
+    java_hibrido =  {"coincidencias": "java", "modalidad": "hibrido"}
+    python_remoto =  {"coincidencias": "python", "modalidad": "remoto"}
+
+    ofertas = [java_remoto,java_hibrido,python_remoto]
+
+    resultado = buscar_ofertas(ofertas,palabra="JAVA", modalidad="remoto")
+
+    assert resultado == [java_remoto]
 
 def test_procesar_clasifica_todas_las_ofertas():
     filas = leer_csv(DATOS / "ofertas.csv")
