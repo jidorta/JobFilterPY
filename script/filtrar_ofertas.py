@@ -184,7 +184,7 @@ def filtrar_por_modalidad(ofertas,modalidad):
         if oferta["modalidad"] == modalidad
     ]
 
-def buscar_ofertas(ofertas,palabra=None,modalidad=None):
+def buscar_ofertas(ofertas,palabra=None,modalidad=None, desde=None):
     """Devuelve las ofertas que cumplen los filtros indicados"""
     resultados = ofertas
 
@@ -198,6 +198,13 @@ def buscar_ofertas(ofertas,palabra=None,modalidad=None):
         resultados = [
             oferta for oferta in resultados
             if palabra_clave in oferta["coincidencias"].split(", ")
+        ]
+
+    if desde:
+        fecha_minima = normalizar_fecha(desde)
+        resultados = [
+            oferta for oferta in resultados
+            if oferta["fecha"] >= fecha_minima
         ]
 
     return resultados
@@ -220,6 +227,10 @@ def main():
     parser.add_argument(
         "--palabra",
         help="Filtra por una palabra clave, como java o python.",
+    )
+    parser.add_argument(
+         "--desde",
+        help="Muestra ofertas desde esta fecha, inclusive (AAAA-MM-DD).",
     )
     argumentos = parser.parse_args()
 
@@ -256,12 +267,18 @@ def main():
         columnas + ["motivo"]
     )
 
-    if argumentos.modalidad or argumentos.palabra:
-       resultados = buscar_ofertas(
+    if argumentos.modalidad or argumentos.palabra or argumentos.desde:
+       try:
+         resultados = buscar_ofertas(
            validas,
            palabra = argumentos.palabra,
            modalidad = argumentos.modalidad, 
+           desde=argumentos.desde,
        )
+       except ValueError:
+           parser.error("--desde debe contener una fecha válida, como 2026-12-13.")
+
+           
     ruta_filtradas = SALIDAS / "ofertas-filtradas.csv"
     escribir_csv(ruta_filtradas,resultados,columnas)
 

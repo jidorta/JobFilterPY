@@ -65,6 +65,17 @@ def test_buscar_ofertas_combina_palabra_y_modalidad():
 
     assert resultado == [java_remoto]
 
+def test_buscar_ofertas_desde_incluye_la_fecha_indicada():
+    anterior = {"nombre": "Oferta anterior", "fecha": "2026-12-12"}
+    del_mismo_dia = {"nombre": "Oferta del mismo día", "fecha": "2026-12-13"}
+    posterior ={"nombre": "Oferta posterior", "fecha": "2026-12-14"}
+
+    ofertas = [anterior,del_mismo_dia,posterior]
+
+    resultado = buscar_ofertas(ofertas,desde="2026-12-13")
+
+    assert resultado == [del_mismo_dia,posterior]
+
 def test_procesar_clasifica_todas_las_ofertas():
     filas = leer_csv(DATOS / "ofertas.csv")
     validas, rechazadas = procesar(filas)

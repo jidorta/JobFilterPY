@@ -45,6 +45,13 @@ Para buscar ofertas por palabra clave y modalidad:
 ```powershell
 python script/filtrar_ofertas.py --palabra JAVA --modalidad remoto
 ```
+Para buscar ofertas publicadas desde una fecha, incluyendo ese día:
+
+```powershell
+python script/filtrar_ofertas.py --desde 2026-12-13 --palabra JAVA --modalidad remoto
+```
+
+Puedes usar `--desde` por separado o combinarlo con los otros filtros.
 
 Con el CSV de ejemplo, esta búsqueda devuelve «Programador Java».
 Puedes usar `--palabra` y `--modalidad` por separado o combinarlos.
