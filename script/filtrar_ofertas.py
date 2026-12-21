@@ -190,6 +190,24 @@ def filtrar_por_modalidad(ofertas,modalidad):
         if oferta["modalidad"] == modalidad
     ]
 
+def buscar_ofertas(ofertas,palabra=None,modalidad=None):
+    """Devuelve las ofertas que cumplen los filtros indicados"""
+    resultados = ofertas
+
+    if modalidad:
+        resultados = filtrar_por_modalidad(resultados, modalidad)
+
+    if palabra:
+        palabra_normalizada = normalizar_texto(palabra)
+        palabra_clave = PALABRAS.get(palabra_normalizada,palabra_normalizada)
+
+        resultados = [
+            oferta for oferta in resultados
+            if palabra_clave in oferta["coincidencias"].split(", ")
+        ]
+
+    return resultados
+
 def escribir_csv(ruta, filas, columnas):
     """Escribe un CSV con las filas y columnas especificadas"""
     with open(ruta, "w", newline="", encoding="utf-8") as archivo:
@@ -245,20 +263,11 @@ def main():
     )
 
     if argumentos.modalidad or argumentos.palabra:
-        resultados = validas
-
-        if argumentos.modalidad:
-            resultados = filtrar_por_modalidad(resultados,argumentos.modalidad)
-
-    if argumentos.palabra:
-        palabra = normalizar_texto(argumentos.palabra)
-        palabra = PALABRAS.get(palabra,palabra)
-
-        resultados = [
-            oferta for oferta in resultados
-            if palabra in oferta["coincidencias"].split(", ")
-        ]
-
+       resultados = buscar_ofertas(
+           validas,
+           palabra = argumentos.palabra,
+           modalidad = argumentos.modalidad, 
+       )
     ruta_filtradas = SALIDAS / "ofertas-filtradas.csv"
     escribir_csv(ruta_filtradas,resultados,columnas)
 
