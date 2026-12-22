@@ -188,6 +188,12 @@ def buscar_ofertas(ofertas,palabra=None,modalidad=None, desde=None, hasta=None):
     """Devuelve las ofertas que cumplen los filtros indicados"""
     resultados = ofertas
 
+    fecha_minima = normalizar_fecha(desde) if desde else None
+    fecha_maxima = normalizar_fecha(hasta) if hasta else None
+
+    if fecha_minima and fecha_maxima and fecha_minima > fecha_maxima:
+        raise ValueError("La fecha de --desde debe ser anterior o igual a --hasta.")
+
     if modalidad:
         resultados = filtrar_por_modalidad(resultados, modalidad)
 
@@ -200,15 +206,13 @@ def buscar_ofertas(ofertas,palabra=None,modalidad=None, desde=None, hasta=None):
             if palabra_clave in oferta["coincidencias"].split(", ")
         ]
 
-    if desde:
-        fecha_minima = normalizar_fecha(desde)
+    if fecha_minima:
         resultados = [
             oferta for oferta in resultados
             if oferta["fecha"] >= fecha_minima
         ]
     
-    if hasta:
-        fecha_maxima = normalizar_fecha(hasta)
+    if fecha_maxima:
         resultados = [
             oferta for oferta in resultados
             if oferta["fecha"] <= fecha_maxima
@@ -287,8 +291,8 @@ def main():
            desde=argumentos.desde,
            hasta=argumentos.hasta,
        )
-       except ValueError:
-           parser.error("Usa fechas válidas en --desde y --hasta, como 2026-12-13.")
+       except ValueError as error:
+           parser.error(str(error))
 
            
     ruta_filtradas = SALIDAS / "ofertas-filtradas.csv"

@@ -1,5 +1,7 @@
 from script.filtrar_ofertas import buscar_ofertas, detectar_modalidad, filtrar_por_modalidad
 
+import pytest
+ 
 from script.filtrar_ofertas import(
     DATOS,
     buscar_palabras,
@@ -88,6 +90,10 @@ def test_buscar_ofertas_entre_fechas_incluye_los_limites():
     )
 
     assert resultado == [del_mismo_dia]
+
+def test_buscar_ofertas_rechaza_un_intervalo_invertido():
+    with pytest.raises(ValueError,match="anterior o igual"):
+        buscar_ofertas([],  desde="2026-12-14", hasta="2026-12-12")
 
 def test_procesar_clasifica_todas_las_ofertas():
     filas = leer_csv(DATOS / "ofertas.csv")
