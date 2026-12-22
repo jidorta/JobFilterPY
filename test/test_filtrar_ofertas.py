@@ -76,6 +76,19 @@ def test_buscar_ofertas_desde_incluye_la_fecha_indicada():
 
     assert resultado == [del_mismo_dia,posterior]
 
+def test_buscar_ofertas_entre_fechas_incluye_los_limites():
+    anterior = {"fecha": "2026-12-12"}
+    del_mismo_dia = {"fecha": "2026-12-13" }
+    posterior= {"fecha": "2026-12-14"}
+
+    resultado = buscar_ofertas(
+          [anterior, del_mismo_dia, posterior],
+        desde="2026-12-13",
+        hasta="2026-12-13",
+    )
+
+    assert resultado == [del_mismo_dia]
+
 def test_procesar_clasifica_todas_las_ofertas():
     filas = leer_csv(DATOS / "ofertas.csv")
     validas, rechazadas = procesar(filas)

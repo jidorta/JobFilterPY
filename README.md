@@ -51,7 +51,11 @@ Para buscar ofertas publicadas desde una fecha, incluyendo ese día:
 python script/filtrar_ofertas.py --desde 2026-12-13 --palabra JAVA --modalidad remoto
 ```
 
+```powershell
+python script/filtrar_ofertas.py --desde 2026-12-12 --hasta 2026-12-13
+```
 Puedes usar `--desde` por separado o combinarlo con los otros filtros.
+Puedes usar `--hasta` por separado o combinarlo con los otros filtros.
 
 Con el CSV de ejemplo, esta búsqueda devuelve «Programador Java».
 Puedes usar `--palabra` y `--modalidad` por separado o combinarlos.

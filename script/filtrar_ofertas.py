@@ -184,7 +184,7 @@ def filtrar_por_modalidad(ofertas,modalidad):
         if oferta["modalidad"] == modalidad
     ]
 
-def buscar_ofertas(ofertas,palabra=None,modalidad=None, desde=None):
+def buscar_ofertas(ofertas,palabra=None,modalidad=None, desde=None, hasta=None):
     """Devuelve las ofertas que cumplen los filtros indicados"""
     resultados = ofertas
 
@@ -206,7 +206,14 @@ def buscar_ofertas(ofertas,palabra=None,modalidad=None, desde=None):
             oferta for oferta in resultados
             if oferta["fecha"] >= fecha_minima
         ]
-
+    
+    if hasta:
+        fecha_maxima = normalizar_fecha(hasta)
+        resultados = [
+            oferta for oferta in resultados
+            if oferta["fecha"] <= fecha_maxima
+        ]
+        
     return resultados
 
 def escribir_csv(ruta, filas, columnas):
@@ -231,6 +238,10 @@ def main():
     parser.add_argument(
          "--desde",
         help="Muestra ofertas desde esta fecha, inclusive (AAAA-MM-DD).",
+    )
+    parser.add_argument(
+        "--hasta",
+        help="Muestra ofertas hasta esta fecha, inclusive (AAAA-MM-DD).",
     )
     argumentos = parser.parse_args()
 
@@ -274,9 +285,10 @@ def main():
            palabra = argumentos.palabra,
            modalidad = argumentos.modalidad, 
            desde=argumentos.desde,
+           hasta=argumentos.hasta,
        )
        except ValueError:
-           parser.error("--desde debe contener una fecha válida, como 2026-12-13.")
+           parser.error("Usa fechas válidas en --desde y --hasta, como 2026-12-13.")
 
            
     ruta_filtradas = SALIDAS / "ofertas-filtradas.csv"
