@@ -81,6 +81,21 @@ Con el CSV de ejemplo, devuelve «Programador Java» en formato JSON.
 Si la búsqueda no encuentra ofertas, devuelve `{"total": 0, "ofertas": []}`.
 Si la fecha inicial es posterior a la final, devuelve un error HTTP 400.
 
+### Paginación de ofertas
+
+`GET /ofertas` admite dos parámetros opcionales:
+
+- `limite` indica cuántas ofertas se devuelven como máximo. Acepta valores de 1 a 100 y su valor por defecto es 20.
+- `desplazamiento` indica cuántas ofertas se saltan. Su valor por defecto es 0.
+
+Con Uvicorn en marcha, abre estas dos URLs para probar la paginación:
+
+- [Primeras dos ofertas](http://127.0.0.1:8000/ofertas?limite=2&desplazamiento=0)
+- [Siguientes dos ofertas](http://127.0.0.1:8000/ofertas?limite=2&desplazamiento=2)
+
+Con el CSV de ejemplo, ambas respuestas devuelven `total: 4` y dos ofertas distintas.
+`total` cuenta todas las coincidencias de la búsqueda y `ofertas` contiene las de la página solicitada.
+
 ## Resultados
 
 La aplicación genera estos archivos en `salidas/`:
