@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi  import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from script.filtrar_ofertas import DATOS, buscar_ofertas, leer_csv, procesar
 class OfertaRespuesta(BaseModel):
@@ -23,6 +23,8 @@ def listar_ofertas(
     modalidad: Literal["remoto", "hibrido", "sin_confirmar"] | None = None,
     desde: str | None = None,
     hasta: str | None = None,
+    limite: int = Query(default=20, ge=1, le=100),
+    desplazamiento: int = Query(default=0, ge=0),
 ):
     filas = leer_csv(DATOS / "ofertas.csv")
     validas, _ = procesar(filas)
@@ -39,6 +41,6 @@ def listar_ofertas(
     except ValueError as error:
         raise HTTPException(status_code= 400, detail=str(error)) from error
     
-
-    return {"total": len(resultados), "ofertas":resultados}
+    pagina = resultados[desplazamiento:desplazamiento + limite]
+    return {"total": len(resultados), "ofertas":pagina}
 

@@ -51,3 +51,24 @@ def test_listar_ofertas_devuelve_lista_vacia_sin_coincidencias():
 
     assert respuesta.status_code == 200
     assert respuesta.json() == {"total": 0, "ofertas": []}
+
+def test_listar_ofertas_pagina_los_resultados():
+    primera = cliente.get("/ofertas", params={"limite": 2, "desplazamiento": 0})
+    segunda = cliente.get("/ofertas", params={"limite": 2, "desplazamiento":2})
+
+    assert primera.status_code == 200
+    assert segunda.status_code == 200
+
+    pagina_1 = primera.json()
+    pagina_2 = segunda.json()
+
+    assert pagina_1["total"] == pagina_2["total"] == 4
+    assert [oferta["nombre"] for oferta in pagina_1["ofertas"]] == [
+        "Programador Java",
+        "Backend remoto",
+    ]
+
+    assert [oferta["nombre"] for oferta in pagina_2["ofertas"]] == [
+        "Técnico microinformático",
+        "Administrador de sistemas",
+    ]
