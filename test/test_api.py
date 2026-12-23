@@ -28,7 +28,20 @@ def test_listar_ofertas_filtra_java_remoto():
 
     datos = respuesta.json()
     assert datos["total"] == 1
-    assert [oferta["nombre"] for oferta in datos["ofertas"]] == ["Programador Java"]
+    assert len(datos["ofertas"]) == 1
+
+    oferta = datos["ofertas"][0]
+    assert set(oferta) == {
+        "fecha",
+        "nombre",
+        "descripcion",
+        "correo",
+        "coincidencias",
+        "modalidad",
+
+    }
+    assert oferta["nombre"] == "Programador Java"
+    assert oferta["modalidad"] == "remoto"
 
 def test_listar_ofertas_devuelve_lista_vacia_sin_coincidencias():
     respuesta = cliente.get(
