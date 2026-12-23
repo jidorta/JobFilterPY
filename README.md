@@ -63,6 +63,24 @@ Las modalidades disponibles son `remoto`, `hibrido` y `sin_confirmar`.
 
 El script utiliza la biblioteca estándar de Python.
 
+## API local con FastAPI
+
+Desde la raíz del proyecto, instala las dependencias y arranca la API:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m uvicorn script.api:app --reload
+```
+
+Abre la [documentación interactiva](http://127.0.0.1:8000/docs) para probar `GET /ofertas`.
+Puedes combinar los filtros `palabra`, `modalidad`, `desde` y `hasta`.
+
+[Ejemplo de búsqueda de Java remoto](http://127.0.0.1:8000/ofertas?palabra=JAVA&modalidad=remoto).
+Con el CSV de ejemplo, devuelve «Programador Java» en formato JSON.
+
+Si la búsqueda no encuentra ofertas, devuelve `{"total": 0, "ofertas": []}`.
+Si la fecha inicial es posterior a la final, devuelve un error HTTP 400.
+
 ## Resultados
 
 La aplicación genera estos archivos en `salidas/`:
