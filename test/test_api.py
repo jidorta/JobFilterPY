@@ -72,3 +72,18 @@ def test_listar_ofertas_pagina_los_resultados():
         "Técnico microinformático",
         "Administrador de sistemas",
     ]
+
+def test_listar_ofertas_ordena_por_fecha_antes_de_paginar():
+    respuesta = cliente.get(
+        "/ofertas",
+        params={"orden": "recientes", "limite": 2},
+    )
+
+    assert respuesta.status_code == 200
+
+    datos = respuesta.json()
+    assert datos["total"] == 4
+    assert [oferta["fecha"] for oferta in datos["ofertas"]] == [
+        "2026-12-13",
+        "2026-12-13",
+    ]

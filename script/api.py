@@ -25,6 +25,7 @@ def listar_ofertas(
     hasta: str | None = None,
     limite: int = Query(default=20, ge=1, le=100),
     desplazamiento: int = Query(default=0, ge=0),
+    orden: Literal["recientes","antiguas"] | None = None,
 ):
     filas = leer_csv(DATOS / "ofertas.csv")
     validas, _ = procesar(filas)
@@ -40,6 +41,13 @@ def listar_ofertas(
         )
     except ValueError as error:
         raise HTTPException(status_code= 400, detail=str(error)) from error
+
+    if orden is not None:
+        resultados = sorted(
+            resultados,
+            key=lambda oferta: oferta["fecha"],
+            reverse=orden == "recientes"
+        )
     
     pagina = resultados[desplazamiento:desplazamiento + limite]
     return {"total": len(resultados), "ofertas":pagina}
