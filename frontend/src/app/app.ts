@@ -1,12 +1,55 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import {Component, signal} from '@angular/core'
+
+interface Oferta{
+  nombre: string;
+  descripcion: string;
+  modalidad: string;
+}
+
+interface Busqueda{
+  total:number;
+  ofertas:Oferta[];
+}
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.css',
   templateUrl: './app.html',
+  styleUrl: './app.css',
 })
-export class App {
-  protected readonly title = signal('jobfilter-web');
+
+export class App{
+  readonly resultado = signal<Busqueda | null>(null);
+  readonly cargando = signal(false);
+  readonly error = signal('');
+
+  async buscar(palabra: string, modalidad:string):Promise<void>{
+    const filtros = new URLSearchParams();
+
+    if(palabra.trim()){
+      filtros.set('palabra', palabra.trim());
+    }
+
+    if(modalidad){
+      filtros.set('modalidad', modalidad);
+    }
+
+    this.resultado.set(null);
+    this.error.set('');
+    this.cargando.set(true);
+
+    try{
+      const respuesta = await fetch(`/ofertas?${filtros}`);
+
+      if (!respuesta.ok){
+        throw new Error (`HTTP ${respuesta.status}`);
+      }
+
+      const datos: Busqueda = await respuesta.json();
+      this.resultado.set(datos);
+    }catch{
+      this.error.set('No se pudieron cargar las ofertas. Comprueba que FastAPI esté en marcha.');
+    }finally{
+      this.cargando.set(false);
+    }
+  }
 }
