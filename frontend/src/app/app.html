@@ -3,7 +3,7 @@
 
   <form (submit)="$event.preventDefault(); buscar(palabra.value, modalidad.value)">
     <label for="palabra">Palabra clave</label>
-    <input id="palabra" #palabra placeholder="Ej. Java"/>
+    <input id="palabra" #palabra placeholder="Ej. Java" />
 
     <label for="modalidad">Modalidad</label>
     <select id="modalidad" #modalidad>
@@ -16,19 +16,40 @@
     <button type="submit" [disabled]="cargando()">Buscar</button>
   </form>
 
-  @if (cargando()){
-    <p role="status">Buscando ofertas...</p>
+  @if (cargando()) {
+    <p role="status">Buscando ofertas…</p>
   }
 
-  @if (resultado(); as datos){
-    <p role="status">Ofertas encontradas: {{ datos.total}}</p>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
 
-    @for (oferta of datos.ofertas; track $index){
+  @if (resultado(); as datos) {
+    <p role="status">Ofertas encontradas: {{ datos.total }}</p>
+
+    @for (oferta of datos.ofertas; track $index) {
       <article>
-        <h2>{{oferta.nombre}}</h2>
-        <p>{{oferta.descripcion}}</p>
+        <div class="cabecera-oferta">
+          <h2>{{ oferta.nombre }}</h2>
+
+          <span class="etiqueta" [attr.data-modalidad]="oferta.modalidad">
+            @switch (oferta.modalidad) {
+              @case ('remoto') {
+                Remoto
+              }
+              @case ('hibrido') {
+                Híbrido
+              }
+              @default {
+                Sin confirmar
+              }
+            }
+          </span>
+        </div>
+
+        <p>{{ oferta.descripcion }}</p>
       </article>
-    } @empty{
+    } @empty {
       <p>No se encontraron ofertas con esos filtros.</p>
     }
   }
