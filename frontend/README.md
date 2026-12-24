@@ -51,7 +51,26 @@ For end-to-end (e2e) testing, run:
 ```bash
 ng e2e
 ```
+## Ejecutar JobFilterPY en local
 
+1. Desde la raíz del repositorio, instala las dependencias de Python y arranca FastAPI:
+
+   ```powershell
+   python -m pip install -r requirements.txt
+   python -m uvicorn script.api:app --reload
+   ```
+
+2. En otra terminal, desde la raíz del repositorio, entra en `frontend` y arranca Angular:
+
+   ```powershell
+   cd frontend
+   npm.cmd ci
+   npm.cmd start -- --proxy-config src/proxy.conf.json
+   ```
+
+3. Abre [http://localhost:4200](http://localhost:4200). Con los datos de ejemplo,
+   busca `Java` y selecciona **Remoto** para ver la oferta «Programador Java».
+   
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
 ## Additional Resources
