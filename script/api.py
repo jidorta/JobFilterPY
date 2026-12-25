@@ -3,13 +3,18 @@ from typing import Literal
 from fastapi  import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from script.filtrar_ofertas import DATOS, buscar_ofertas, leer_csv, procesar
+from script.importar_remotive import leer_ofertas_remotive
 class OfertaRespuesta(BaseModel):
     fecha: str
     nombre: str
     descripcion: str
-    correo: str
+    correo: str | None = None
     coincidencias: str
     modalidad: Literal["remoto", "hibrido", "sin_confirmar"]
+    empresa: str  | None = None
+    ubicacion_admitida: str  | None = None
+    fuente: str  | None = None
+    coincidencias_titulo: str  | None = None
 
 class BusquedaRespuesta(BaseModel):
     total: int
@@ -17,7 +22,10 @@ class BusquedaRespuesta(BaseModel):
 
 app = FastAPI (title= "JobFilterPY")
 
-@app.get("/ofertas", response_model=BusquedaRespuesta)
+@app.get("/ofertas", 
+         response_model=BusquedaRespuesta, 
+         response_model_exclude_unset=True
+)
 def listar_ofertas(
     palabra: str | None = None,
     modalidad: Literal["remoto", "hibrido", "sin_confirmar"] | None = None,
@@ -26,21 +34,32 @@ def listar_ofertas(
     limite: int = Query(default=20, ge=1, le=100),
     desplazamiento: int = Query(default=0, ge=0),
     orden: Literal["recientes","antiguas"] | None = None,
+    fuente: Literal["csv", "remotive"] = "csv",
 ):
-    filas = leer_csv(DATOS / "ofertas.csv")
-    validas, _ = procesar(filas)
+    if fuente == "remotive":
+        ruta = DATOS.parent / "salidas" / "remotive.json"
+
+        try:
+            validas = leer_ofertas_remotive(ruta)
+        except FileExistsError as error:
+            raise HTTPException(
+                status_code=503,
+                detail="Falta la copia local en salidas/remotive.json",
+            ) from error
+    else:
+        filas = leer_csv(DATOS / "ofertas.csv")
+        validas, _ = procesar(filas)
 
     try:
-
         resultados = buscar_ofertas(
             validas,
-            palabra = palabra,
+            palabra=palabra,
             modalidad=modalidad,
             desde=desde,
             hasta=hasta,
         )
     except ValueError as error:
-        raise HTTPException(status_code= 400, detail=str(error)) from error
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
     if orden is not None:
         resultados = sorted(
