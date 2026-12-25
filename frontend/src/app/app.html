@@ -1,7 +1,7 @@
 <main>
   <h1>JobFilterPY</h1>
 
-  <form (submit)="$event.preventDefault(); buscar(palabra.value, modalidad.value)">
+  <form (submit)="$event.preventDefault(); buscar(palabra.value, modalidad.value, fuente.value)">
     <label for="palabra">Palabra clave</label>
     <input id="palabra" #palabra placeholder="Ej. Java" />
 
@@ -12,7 +12,11 @@
       <option value="hibrido">Híbrido</option>
       <option value="sin_confirmar">Sin confirmar</option>
     </select>
-
+    <label for="fuente">Fuente</label>
+    <select id="fuente" #fuente>
+      <option value="csv">CSV local</option>
+      <option value="remotive">Remotive</option>
+  </select>
     <button type="submit" [disabled]="cargando()">Buscar</button>
   </form>
 
@@ -48,6 +52,20 @@
         </div>
 
         <p>{{ oferta.descripcion }}</p>
+
+        @if (oferta.empresa){
+          <p>Empresa: {{oferta.empresa}}</p>
+        }
+
+        @if (oferta.ubicacion_admitida){
+          <p>Ubicación admitida: {{oferta.ubicacion_admitida}}</p>
+        }
+
+        @if (oferta.enlace){
+          <p><a [href]="oferta.enlace">Ver oferta original en {{oferta.fuente}}</a></p>
+        }
+
+
       </article>
     } @empty {
       <p>No se encontraron ofertas con esos filtros.</p>

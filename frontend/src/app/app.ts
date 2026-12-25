@@ -4,6 +4,10 @@ interface Oferta{
   nombre: string;
   descripcion: string;
   modalidad: string;
+  empresa?: string;
+  ubicacion_admitida?: string;
+  enlace?: string;
+  fuente?: string;
 }
 
 interface Busqueda{
@@ -22,8 +26,9 @@ export class App{
   readonly cargando = signal(false);
   readonly error = signal('');
 
-  async buscar(palabra: string, modalidad:string):Promise<void>{
+  async buscar(palabra: string, modalidad:string, fuente = 'csv'):Promise<void>{
     const filtros = new URLSearchParams();
+    filtros.set('fuente',fuente)
 
     if(palabra.trim()){
       filtros.set('palabra', palabra.trim());
