@@ -66,6 +66,16 @@ JobFilterPY lee las ofertas de Remotive desde una **copia JSON local**.
 Para actualizar las ofertas, guarda una respuesta nueva en ese mismo archivo.
 También puedes verificar la carga en la [API local](http://127.0.0.1:8000/ofertas?fuente=remotive&limite=2).
 
+
+### Filtrar ofertas por compatibilidad con España
+
+Al buscar en **Remotive** o **Jobicy**, puedes marcar **Ocultar ofertas
+incompatibles con España**. Las ofertas con una ubicación pendiente de
+confirmar, como «Europe» o «EMEA», siguen visibles para que puedas revisar
+el anuncio original.
+
+Para probarlo desde la API local, añade `excluir_no_compatibles=true`.
+Por ejemplo, [consultar Jobicy con el filtro activo](http://127.0.0.1:8000/ofertas?fuente=jobicy&excluir_no_compatibles=true).
 ### Jobicy
 
 Desde la raíz del repositorio, descarga una muestra de ofertas de Jobicy:
@@ -100,6 +110,7 @@ La [documentación interactiva](http://127.0.0.1:8000/docs) permite probar
 | `orden` | `recientes` o `antiguas`. |
 | `limite` | Máximo de ofertas por página. Por defecto, `20`. |
 | `desplazamiento` | Número de ofertas que se saltan. Por defecto, `0`. |
+| `excluir_no_compatibles` | Con `true`, oculta las ofertas externas clasificadas como incompatibles con España. Por defecto, `false`. |
 
 Prueba una [búsqueda de Java remoto](http://127.0.0.1:8000/ofertas?palabra=JAVA&modalidad=remoto)
 o consulta la [segunda página de resultados](http://127.0.0.1:8000/ofertas?limite=2&desplazamiento=2).

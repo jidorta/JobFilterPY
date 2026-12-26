@@ -26,9 +26,18 @@ export class App{
   readonly cargando = signal(false);
   readonly error = signal('');
 
-  async buscar(palabra: string, modalidad:string, fuente = 'csv'):Promise<void>{
+  async buscar(
+    palabra: string,
+    modalidad:string,
+    fuente = 'csv',
+    excluirNoCompatibles = false,
+  ):Promise<void>{
     const filtros = new URLSearchParams();
     filtros.set('fuente',fuente)
+
+    if(excluirNoCompatibles){
+      filtros.set('excluir_no_compatibles', 'true');
+    }
 
     if(palabra.trim()){
       filtros.set('palabra', palabra.trim());

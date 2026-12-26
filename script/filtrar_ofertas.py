@@ -41,6 +41,24 @@ def normalizar_correo(correo: str):
    # Elimina espacios y convierte a minúsculas
     return (correo or "").strip().lower() 
 
+def clasificar_ubicacion_espana(ubicacion: str | None)-> str:
+    regiones = {
+        normalizar_texto(parte)
+        for parte in (ubicacion or "").split(",")
+
+    }
+
+    if regiones & {"espana","spain","worldwide"}:
+        return "compatible"
+
+    if regiones <= {"romania", "rumania", "usa", "united states", "canada"}:
+        return "no_compatible"
+
+    return "por_confirmar"
+
+
+
+
 def correo_valido(correo):
     """Comprueba que el correo tenga un formato válido según las reglas especificadas. """
 

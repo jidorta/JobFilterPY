@@ -2,7 +2,8 @@ from typing import Literal
 
 from fastapi  import FastAPI, HTTPException, Query
 from pydantic import BaseModel
-from script.filtrar_ofertas import DATOS, buscar_ofertas, leer_csv, procesar
+from script.filtrar_ofertas import (buscar_ofertas, clasificar_ubicacion_espana, DATOS, leer_csv,
+    procesar)
 from script.importar_remotive import leer_ofertas_remotive
 from script.importar_jobicy import leer_ofertas_jobicy
 class OfertaRespuesta(BaseModel):
@@ -16,6 +17,9 @@ class OfertaRespuesta(BaseModel):
     ubicacion_admitida: str  | None = None
     fuente: str  | None = None
     coincidencias_titulo: str  | None = None
+    compatibilidad_espana: Literal[
+        "compatible","no_compatible","por_confirmar"
+    ] | None = None
 
 class BusquedaRespuesta(BaseModel):
     total: int
@@ -36,6 +40,7 @@ def listar_ofertas(
     desplazamiento: int = Query(default=0, ge=0),
     orden: Literal["recientes","antiguas"] | None = None,
     fuente: Literal["csv", "remotive", "jobicy"] = "csv",
+    excluir_no_compatibles: bool = False,
 ):
     if fuente == "remotive":
         ruta = DATOS.parent / "salidas" / "remotive.json"
@@ -75,6 +80,19 @@ def listar_ofertas(
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+
+    if fuente in ("remotive", "jobicy"):
+        for oferta in resultados:
+            oferta["compatibilidad_espana"] = clasificar_ubicacion_espana(
+                oferta.get("ubicacion_admitida")
+            )
+
+        if excluir_no_compatibles:
+            resultados = [
+                oferta
+                for oferta in resultados
+                if oferta["compatibilidad_espana"] != "no_compatible"
+            ]
 
     if orden is not None:
         resultados = sorted(

@@ -1,7 +1,7 @@
 <main>
   <h1>JobFilterPY</h1>
 
-  <form (submit)="$event.preventDefault(); buscar(palabra.value, modalidad.value, fuente.value)">
+  <form (submit)="$event.preventDefault(); buscar(palabra.value, modalidad.value, fuente.value, excluirNoCompatibles.checked)">
     <label for="palabra">Palabra clave</label>
     <input id="palabra" #palabra placeholder="Ej. Java" />
 
@@ -18,6 +18,10 @@
       <option value="remotive">Remotive</option>
       <option value="jobicy">Jobicy</option>
   </select>
+  <label>
+      <input type="checkbox" #excluirNoCompatibles />
+      Ocultar ofertas incompatibles con España
+  </label>
     <button type="submit" [disabled]="cargando()">Buscar</button>
   </form>
 

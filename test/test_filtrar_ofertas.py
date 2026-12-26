@@ -1,4 +1,5 @@
-from script.filtrar_ofertas import buscar_ofertas, detectar_modalidad, filtrar_por_modalidad
+from script.filtrar_ofertas import (buscar_ofertas, clasificar_ubicacion_espana,
+    detectar_modalidad, filtrar_por_modalidad)
 
 import pytest
  
@@ -12,6 +13,7 @@ from script.filtrar_ofertas import(
     normalizar_texto,
     procesar,
     detectar_modalidad,
+    clasificar_ubicacion_espana,
 )
 
 def test_normalizar_texto():
@@ -121,6 +123,16 @@ def test_filtrar_por_modalidad_devuelve_solo_ofertas_remotas():
     resultado = filtrar_por_modalidad(ofertas,"remoto")
 
     assert resultado == [oferta_remota]
+
+def test_clasificar_ubicacion_espana():
+    assert clasificar_ubicacion_espana("España") == "compatible"
+    assert clasificar_ubicacion_espana("USA, Worldwide") == "compatible"
+    assert clasificar_ubicacion_espana("Romania") == "no_compatible"
+    assert clasificar_ubicacion_espana("USA, Europe") == "por_confirmar"
+    assert clasificar_ubicacion_espana("EMEA") == "por_confirmar"
+    assert clasificar_ubicacion_espana(None) == "por_confirmar"
+
+
 
 def test_procesar_rechaza_duplicados_y_conserva_el_texto():
     oferta = {
