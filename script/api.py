@@ -4,6 +4,7 @@ from fastapi  import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from script.filtrar_ofertas import DATOS, buscar_ofertas, leer_csv, procesar
 from script.importar_remotive import leer_ofertas_remotive
+from script.importar_jobicy import leer_ofertas_jobicy
 class OfertaRespuesta(BaseModel):
     fecha: str
     nombre: str
@@ -34,7 +35,7 @@ def listar_ofertas(
     limite: int = Query(default=20, ge=1, le=100),
     desplazamiento: int = Query(default=0, ge=0),
     orden: Literal["recientes","antiguas"] | None = None,
-    fuente: Literal["csv", "remotive"] = "csv",
+    fuente: Literal["csv", "remotive", "jobicy"] = "csv",
 ):
     if fuente == "remotive":
         ruta = DATOS.parent / "salidas" / "remotive.json"
@@ -46,6 +47,20 @@ def listar_ofertas(
                 status_code=503,
                 detail="Falta la copia local en salidas/remotive.json",
             ) from error
+
+    elif fuente == "jobicy":
+        ruta = DATOS.parent / "salidas" / "jobicy.json"
+
+        try:
+            validas = leer_ofertas_jobicy(ruta)
+        except FileNotFoundError as error:
+            raise HTTPException(
+                status_code= 503,
+                detail="Falta salidas/jobicy.json. Ejecuta python -m script.actualizar_jobicy",
+            )from error
+
+
+
     else:
         filas = leer_csv(DATOS / "ofertas.csv")
         validas, _ = procesar(filas)

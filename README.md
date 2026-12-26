@@ -1,152 +1,160 @@
-# JobFilterPy
+# JobFilterPY
 
-Aplicación desarrollada en Python para automatizar el filtrado,
-normalización y validación de ofertas de empleo desde archivos CSV.
-
-## Objetivo
-
-Facilitar la búsqueda de empleo mediante la identificación
-automática de ofertas que coincidan con un conjunto de
-palabras clave previamente configuradas.
+Buscador de ofertas de empleo desarrollado con **Python, FastAPI y Angular**.
+Empezó como un script para filtrar un CSV y ahora permite consultar ofertas
+desde la terminal, una API REST y una interfaz web.
 
 ## Funcionalidades
 
-- Lectura de archivos CSV.
-- Normalización de textos.
-- Eliminación de espacios y tildes.
-- Validación de correos electrónicos.
-- Validación y normalización de fechas.
-- Detección de modalidad a partir de la descripción de la oferta.
-- Búsqueda por palabra clave y modalidad, por separado o combinadas.
-- Detección de ofertas duplicadas.
-- Clasificación de ofertas válidas y rechazadas.
-- Exportación de resultados a CSV.
+- Lee, valida y normaliza las ofertas de un CSV.
+- Detecta duplicados y explica por qué se rechaza una oferta.
+- Agrupa variantes de palabras clave mediante `datos/palabras_clave.json`.
+- Detecta la modalidad de trabajo y permite combinar filtros por palabra
+  clave, modalidad y fechas.
+- Exporta las ofertas válidas, rechazadas y filtradas a CSV.
+- Ofrece orden por fecha y paginación en la API.
+- Muestra ofertas de Remotive y Jobicy con su empresa, ubicación admitida
+  y enlace al anuncio original.
 
-## Tecnologías
+## Requisitos
 
-- Python 3
-- CSV
-- Pathlib
-- Datetime
-- Expresiones regulares
-- Unicodedata
-- argparse
+- Python 3.14 para la API y las pruebas de Python.
+- Node.js 24 LTS y npm para el frontend de Angular.
 
-## Ejecución
+Los comandos de esta guía están escritos para PowerShell. Si `python` apunta
+a otro intérprete en tu equipo, usa el Python con el que instalaste las dependencias.
 
-Desde la raíz del proyecto, ejecuta el script para procesar `datos/ofertas.csv`:
+## Ejecutar la aplicación web en local
 
-```powershell
-python script/filtrar_ofertas.py
-```
-
-Para buscar ofertas por palabra clave y modalidad:
-
-```powershell
-python script/filtrar_ofertas.py --palabra JAVA --modalidad remoto
-```
-Para buscar ofertas publicadas desde una fecha, incluyendo ese día:
-
-```powershell
-python script/filtrar_ofertas.py --desde 2026-12-13 --palabra JAVA --modalidad remoto
-```
-
-```powershell
-python script/filtrar_ofertas.py --desde 2026-12-12 --hasta 2026-12-13
-```
-Puedes usar `--desde` por separado o combinarlo con los otros filtros.
-Puedes usar `--hasta` por separado o combinarlo con los otros filtros.
-
-Con el CSV de ejemplo, esta búsqueda devuelve «Programador Java».
-Puedes usar `--palabra` y `--modalidad` por separado o combinarlos.
-Las modalidades disponibles son `remoto`, `hibrido` y `sin_confirmar`.
-
-El script utiliza la biblioteca estándar de Python.
-
-## API local con FastAPI
-
-Desde la raíz del proyecto, instala las dependencias y arranca la API:
+Abre una terminal en la **raíz del repositorio** e inicia FastAPI:
 
 ```powershell
 python -m pip install -r requirements.txt
 python -m uvicorn script.api:app --reload
 ```
 
-Abre la [documentación interactiva](http://127.0.0.1:8000/docs) para probar `GET /ofertas`.
-Puedes combinar los filtros `palabra`, `modalidad`, `desde` y `hasta`.
+Abre otra terminal en la **raíz del repositorio** e inicia Angular:
 
-[Ejemplo de búsqueda de Java remoto](http://127.0.0.1:8000/ofertas?palabra=JAVA&modalidad=remoto).
-Con el CSV de ejemplo, devuelve «Programador Java» en formato JSON.
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd start -- --proxy-config src/proxy.conf.json
+```
 
-Si la búsqueda no encuentra ofertas, devuelve `{"total": 0, "ofertas": []}`.
-Si la fecha inicial es posterior a la final, devuelve un error HTTP 400.
+Abre [JobFilterPY](http://localhost:4200). Para probarlo con los datos incluidos,
+selecciona **CSV local**, escribe `Java` en **Palabra clave**, elige **Remoto**
+y pulsa **Buscar**. Debería aparecer «Programador Java».
 
-### Paginación de ofertas
+## Fuentes de ofertas
 
-`GET /ofertas` admite dos parámetros opcionales:
+### CSV local
 
-- `limite` indica cuántas ofertas se devuelven como máximo. Acepta valores de 1 a 100 y su valor por defecto es 20.
-- `desplazamiento` indica cuántas ofertas se saltan. Su valor por defecto es 0.
+Es la fuente predeterminada. Las ofertas de ejemplo están en
+`datos/ofertas.csv` y se pueden consultar al arrancar el proyecto.
 
-Con Uvicorn en marcha, abre estas dos URLs para probar la paginación:
+### Remotive
 
-- [Primeras dos ofertas](http://127.0.0.1:8000/ofertas?limite=2&desplazamiento=0)
-- [Siguientes dos ofertas](http://127.0.0.1:8000/ofertas?limite=2&desplazamiento=2)
-
-Con el CSV de ejemplo, ambas respuestas devuelven `total: 4` y dos ofertas distintas.
-`total` cuenta todas las coincidencias de la búsqueda y `ofertas` contiene las de la página solicitada.
-
-## Ofertas de Remotive desde una copia local
-
-JobFilterPY puede mostrar ofertas de Remotive a partir de un archivo JSON local.
+JobFilterPY lee las ofertas de Remotive desde una **copia JSON local**.
 
 1. Abre la [consulta de ejemplo de Remotive](https://remotive.com/api/remote-jobs?search=java&limit=5).
-2. Guarda la respuesta JSON completa como `salidas/remotive.json` en la raíz del proyecto.
-3. Arranca FastAPI y Angular siguiendo las instrucciones anteriores.
-4. En la pantalla de búsqueda, selecciona **Remotive** y pulsa **Buscar**.
-   Deja vacía la palabra clave si quieres ver todas las ofertas de la copia.
+2. Guarda la respuesta JSON completa como `salidas/remotive.json` desde la
+   raíz del repositorio. Crea la carpeta `salidas` si todavía no existe.
+3. En Angular, selecciona **Remotive** y pulsa **Buscar**. Deja vacía la palabra
+   clave y selecciona **Todas** en modalidad para ver la primera página
+   de la copia sin esos filtros.
 
-También puedes comprobar la carga desde la API local en
-[`GET /ofertas?fuente=remotive&limite=2`](http://127.0.0.1:8000/ofertas?fuente=remotive&limite=2).
+Para actualizar las ofertas, guarda una respuesta nueva en ese mismo archivo.
+También puedes verificar la carga en la [API local](http://127.0.0.1:8000/ofertas?fuente=remotive&limite=2).
 
-La interfaz muestra la empresa, la ubicación admitida y el enlace original,
-con Remotive como fuente. FastAPI lee la copia local en cada búsqueda.
-Para refrescar los datos, reemplaza el JSON por una respuesta nueva.
+### Jobicy
 
-## Resultados
+Desde la raíz del repositorio, descarga una muestra de ofertas de Jobicy:
 
-La aplicación genera estos archivos en `salidas/`:
+```powershell
+python -m script.actualizar_jobicy
+```
+
+El comando consulta la API pública de Jobicy y guarda la respuesta en
+`salidas/jobicy.json`. Vuelve a ejecutarlo cuando quieras refrescar la copia.
+
+Con la aplicación en marcha, selecciona **Jobicy** y pulsa **Buscar**. También
+puedes comprobar la carga en la [API local](http://127.0.0.1:8000/ofertas?fuente=jobicy&limite=2).
+
+La ubicación admitida se muestra tal como la indica la fuente. Consulta el
+anuncio original para confirmar si acepta candidaturas desde tu país.
+
+Los archivos de `salidas/` se generan o se guardan en local. Esa carpeta
+está incluida en `.gitignore`.
+
+## API REST
+
+La [documentación interactiva](http://127.0.0.1:8000/docs) permite probar
+`GET /ofertas` mientras FastAPI está en marcha.
+
+| Parámetro | Uso |
+| --- | --- |
+| `fuente` | `csv`, `remotive` o `jobicy`. Por defecto, `csv`. |
+| `palabra` | Palabra clave, por ejemplo `java`. |
+| `modalidad` | `remoto`, `hibrido` o `sin_confirmar`. |
+| `desde` y `hasta` | Fechas en formato `AAAA-MM-DD`. Se incluyen ambos días. |
+| `orden` | `recientes` o `antiguas`. |
+| `limite` | Máximo de ofertas por página. Por defecto, `20`. |
+| `desplazamiento` | Número de ofertas que se saltan. Por defecto, `0`. |
+
+Prueba una [búsqueda de Java remoto](http://127.0.0.1:8000/ofertas?palabra=JAVA&modalidad=remoto)
+o consulta la [segunda página de resultados](http://127.0.0.1:8000/ofertas?limite=2&desplazamiento=2).
+
+`total` cuenta todas las coincidencias y `ofertas` contiene los resultados
+de la página solicitada. Una búsqueda sin coincidencias devuelve
+`{"total": 0, "ofertas": []}`. Un intervalo de fechas invertido devuelve
+`HTTP 400`. Si falta el JSON de la fuente externa seleccionada, la API devuelve
+`HTTP 503`.
+
+## Ejecutar el script de terminal
+
+Desde la raíz del repositorio, procesa `datos/ofertas.csv`:
+
+```powershell
+python script/filtrar_ofertas.py
+```
+
+Para combinar filtros:
+
+```powershell
+python script/filtrar_ofertas.py --palabra JAVA --modalidad remoto --desde 2026-12-12 --hasta 2026-12-13
+```
+
+El script genera estos archivos en `salidas/`:
 
 - `ofertas-validas.csv` contiene las ofertas válidas.
-- `ofertas-rechazadas.csv` contiene las ofertas rechazadas y el motivo del rechazo.
+- `ofertas-rechazadas.csv` contiene las ofertas rechazadas y el motivo.
+- `ofertas-filtradas.csv` contiene las coincidencias cuando se aplica algún
+  filtro. Cada búsqueda filtrada reemplaza este archivo. Si no hay
+  coincidencias, queda solo la cabecera.
 
-Cuando indicas una palabra clave o una modalidad, la aplicación también
-muestra las coincidencias en la terminal y las guarda en `ofertas-filtradas.csv`.
-Cada búsqueda reemplaza ese archivo. Si no hay coincidencias, solo se guarda
-la cabecera.
+El script de terminal utiliza la biblioteca estándar de Python.
 
 ## Pruebas
 
-Para instalar `pytest` y ejecutar las pruebas desde la raíz del proyecto:
+Desde la raíz del repositorio, instala las dependencias de desarrollo y
+ejecuta las pruebas de Python:
 
 ```powershell
-python -m pip install pytest
+python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-## Futuras mejoras
+Para ejecutar las pruebas de Angular desde la raíz del repositorio:
 
-- Generación de informes estadísticos.
-- Filtrado por ubicación
-- Integración con API de empleo.
-- Persistencia en base de datos.
-- Incorporación de inteligencia artificial.
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend test -- --watch=false
+```
 
 ## Contexto
 
-Proyecto personal desarrollado con apoyo de inteligencia
-artificial para aplicar los conocimientos adquiridos durante
-mi formación en programación con Python e IA.
+Proyecto personal desarrollado con apoyo de inteligencia artificial para
+aplicar lo aprendido en mi formación en programación con Python e IA.
 
 ## Autor
 
