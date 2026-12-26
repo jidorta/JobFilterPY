@@ -96,6 +96,23 @@ Con Uvicorn en marcha, abre estas dos URLs para probar la paginación:
 Con el CSV de ejemplo, ambas respuestas devuelven `total: 4` y dos ofertas distintas.
 `total` cuenta todas las coincidencias de la búsqueda y `ofertas` contiene las de la página solicitada.
 
+## Ofertas de Remotive desde una copia local
+
+JobFilterPY puede mostrar ofertas de Remotive a partir de un archivo JSON local.
+
+1. Abre la [consulta de ejemplo de Remotive](https://remotive.com/api/remote-jobs?search=java&limit=5).
+2. Guarda la respuesta JSON completa como `salidas/remotive.json` en la raíz del proyecto.
+3. Arranca FastAPI y Angular siguiendo las instrucciones anteriores.
+4. En la pantalla de búsqueda, selecciona **Remotive** y pulsa **Buscar**.
+   Deja vacía la palabra clave si quieres ver todas las ofertas de la copia.
+
+También puedes comprobar la carga desde la API local en
+[`GET /ofertas?fuente=remotive&limite=2`](http://127.0.0.1:8000/ofertas?fuente=remotive&limite=2).
+
+La interfaz muestra la empresa, la ubicación admitida y el enlace original,
+con Remotive como fuente. FastAPI lee la copia local en cada búsqueda.
+Para refrescar los datos, reemplaza el JSON por una respuesta nueva.
+
 ## Resultados
 
 La aplicación genera estos archivos en `salidas/`:
