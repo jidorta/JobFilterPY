@@ -145,6 +145,44 @@ El script genera estos archivos en `salidas/`:
 
 El script de terminal utiliza la biblioteca estándar de Python.
 
+## Demo de clasificación de ofertas
+
+La demo compara el filtro por palabras clave con la clasificación por contexto.
+Las dos ofertas de ejemplo mencionan Java. Una consiste en desarrollar APIs
+con Java y Spring Boot y la otra en crear interfaces con React que consumen
+una API escrita en Java.
+
+### Ejecutar sin clave
+
+Desde la raíz del proyecto, en PowerShell:
+
+```powershell
+python -m script.demo_clasificacion
+```
+
+Muestra qué detecta el filtro por palabras clave y la clasificación esperada
+de cada ejemplo.
+
+### Ejecutar con Gemini
+
+Necesitas tu propia clave de la API de Gemini, que puedes crear en
+[Google AI Studio](https://aistudio.google.com/apikey).
+
+Desde la raíz del proyecto, en la misma ventana de PowerShell:
+
+```powershell
+$clave = Read-Host "Clave de Gemini" -AsSecureString
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", $clave).Password
+python -m script.demo_clasificacion --gemini
+```
+
+Pega tu clave cuando PowerShell la pida. La clave queda disponible en esa
+sesión. Guárdala fuera del código y del repositorio.
+
+Con `--gemini`, la demo muestra la clasificación y el motivo devueltos por
+Gemini para cada ejemplo. Por ahora, esta opción se ejecuta desde la consola
+con las dos ofertas de ejemplo.
+
 ## Pruebas
 
 Desde la raíz del repositorio, instala las dependencias de desarrollo y
