@@ -183,6 +183,63 @@ Con `--gemini`, la demo muestra la clasificación y el motivo devueltos por
 Gemini para cada ejemplo. Por ahora, esta opción se ejecuta desde la consola
 con las dos ofertas de ejemplo.
 
+### Clasificar ofertas reales de Jobicy
+
+JobFilterPY usa el filtro por palabras clave para seleccionar hasta tres
+ofertas de Jobicy que mencionan Java. Gemini analiza el título y la
+descripción de cada oferta y devuelve una etiqueta y el motivo:
+
+| Etiqueta | Significado |
+| --- | --- |
+| `backend_java` | El desarrollo backend con Java encaja con las tareas y requisitos del puesto. |
+| `otro_perfil` | La oferta corresponde a otro perfil, aunque pueda mencionar Java. |
+| `dudosa` | La descripción deja dudas sobre el peso de Java en el puesto. |
+
+#### Descargar y clasificar las ofertas
+
+Desde la raíz del proyecto, abre PowerShell y configura `GEMINI_API_KEY`
+como se indica en «Ejecutar con Gemini». En esa misma consola, ejecuta:
+
+```powershell
+python -m script.actualizar_jobicy
+python -m script.clasificar_jobicy
+```
+
+El primer comando descarga las ofertas a `salidas/jobicy.json`.
+Si ya tienes ese archivo, puedes ejecutar directamente el segundo comando.
+
+El segundo comando llama a Gemini una vez por cada oferta seleccionada y
+guarda el enlace, la etiqueta y el motivo en
+`salidas/jobicy_clasificacion.json`. Los archivos de `salidas/` se generan
+en local.
+
+#### Consultar la clasificación en la API y en Angular
+
+Arranca FastAPI desde la raíz del proyecto:
+
+```powershell
+python -m uvicorn script.api:app --reload
+```
+
+Puedes comprobar `clasificacion_ia` y `motivo_ia` en
+[la consulta de Jobicy filtrada por Java](http://127.0.0.1:8000/ofertas?fuente=jobicy&palabra=java).
+FastAPI asocia la clasificación guardada a cada oferta por su enlace.
+
+En otra consola, desde la raíz del proyecto, arranca Angular:
+
+```powershell
+cd frontend
+npm.cmd start -- --proxy-config src/proxy.conf.json
+```
+
+Si es la primera vez que preparas el frontend, ejecuta `npm.cmd ci` dentro
+de `frontend` antes de arrancarlo.
+
+Abre [JobFilterPY](http://localhost:4200/), selecciona **Jobicy** y busca
+**java**. Las tarjetas con una clasificación guardada muestran la etiqueta
+y su motivo. Las búsquedas usan el JSON local, por lo que navegar por esas
+ofertas no requiere volver a llamar a Gemini.
+
 ## Pruebas
 
 Desde la raíz del repositorio, instala las dependencias de desarrollo y

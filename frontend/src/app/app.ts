@@ -8,6 +8,8 @@ interface Oferta{
   ubicacion_admitida?: string;
   enlace?: string;
   fuente?: string;
+  clasificacion_ia?: 'backend_java' | 'otro_perfil' | 'dudosa';
+  motivo_ia?:string;
 }
 
 interface Busqueda{

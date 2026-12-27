@@ -58,6 +58,20 @@
 
         <p>{{ oferta.descripcion }}</p>
 
+        @if (oferta.clasificacion_ia){
+          <p>
+            <strong>Clasificación IA</strong>
+            @switch(oferta.clasificacion_ia){
+              @case ('backend_java') { Backend Java }
+              @case ('otro_perfil') { Otro perfil }
+              @case ('dudosa') { Por revisar }
+            }
+          </p>
+          @if (oferta.motivo_ia){
+            <p>{{oferta.motivo_ia}}</p>
+          }
+        }
+
         @if (oferta.empresa){
           <p>Empresa: {{oferta.empresa}}</p>
         }

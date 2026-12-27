@@ -1,5 +1,6 @@
-from typing import Literal
+import json
 
+from typing import Literal
 from fastapi  import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from script.filtrar_ofertas import (buscar_ofertas, clasificar_ubicacion_espana, DATOS, leer_csv,
@@ -20,6 +21,8 @@ class OfertaRespuesta(BaseModel):
     compatibilidad_espana: Literal[
         "compatible","no_compatible","por_confirmar"
     ] | None = None
+    clasificacion_ia: str | None = None
+    motivo_ia: str | None = None
 
 class BusquedaRespuesta(BaseModel):
     total: int
@@ -102,5 +105,24 @@ def listar_ofertas(
         )
     
     pagina = resultados[desplazamiento:desplazamiento + limite]
+
+    if fuente == "jobicy":
+        ruta = DATOS.parent / "salidas" / "jobicy_clasificacion.json"
+       
+        if ruta.is_file():
+            with ruta.open(encoding="utf-8") as archivo:
+                clasificaciones = json.load(archivo)
+            por_enlace = {
+                item["enlace"]: item for item in clasificaciones
+            }
+
+            for oferta in pagina:
+                enlace = oferta.get("enlace")
+                resultado = por_enlace.get(enlace)
+               
+                if resultado is not None:
+                    oferta["clasificacion_ia"] = resultado["clasificacion"]
+                    oferta["motivo_ia"] = resultado["motivo"]
+
     return {"total": len(resultados), "ofertas":pagina}
 
