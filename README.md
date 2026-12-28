@@ -185,9 +185,11 @@ con las dos ofertas de ejemplo.
 
 ### Clasificar ofertas reales de Jobicy
 
-JobFilterPY usa el filtro por palabras clave para seleccionar hasta tres
-ofertas de Jobicy que mencionan Java. Gemini analiza el título y la
-descripción de cada oferta y devuelve una etiqueta y el motivo:
+El clasificador revisa todas las ofertas de Jobicy que mencionan Java.
+Por defecto, hace hasta tres llamadas a Gemini por ejecución. Usa
+`--max-nuevas 5` para permitir hasta cinco llamadas o `--max-nuevas 0`
+para reutilizar las clasificaciones guardadas y contar las pendientes
+sin llamar a Gemini.
 
 | Etiqueta | Significado |
 | --- | --- |

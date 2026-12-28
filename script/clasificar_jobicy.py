@@ -1,20 +1,34 @@
 import json
 from pathlib import Path
 
+import argparse
 from script.filtrar_ofertas import buscar_palabras
 from script.importar_jobicy import leer_ofertas_jobicy
 from script.demo_clasificacion import clasificar_con_gemini
 
 BASE = Path(__file__).resolve().parent.parent
 
-def main():
+def main(argv=None):
+    
+    parser = argparse.ArgumentParser(description="Clasifica ofertas de Jobicy. ")
+    parser.add_argument(
+        "--max-nuevas",
+        type=int,
+        default=3,
+        help="Máximo de llamadas a Gemini en esta ejecución",
+    )
+    argumentos = parser.parse_args(argv)
+
+    if argumentos.max_nuevas < 0:
+        parser.error("--max nuevas debe ser cero o mayor.")
+
     ofertas = leer_ofertas_jobicy(BASE / "salidas" / "jobicy.json")
 
     candidatas = [
         oferta
         for oferta in ofertas
         if "java" in buscar_palabras(oferta["nombre"], oferta["descripcion"])
-    ][:3]
+    ]
 
     print(f"Ofertas seleccionadas: {len(candidatas)}")
 
@@ -31,7 +45,7 @@ def main():
     reutilizadas = 0
     llamadas_gemini = 0
 
-    clasificaciones = []
+    pendientes = 0
 
     for oferta in candidatas:
         enlace = oferta["enlace"]
@@ -46,9 +60,14 @@ def main():
 
         ):
     
-            clasificaciones.append(guardada)
+           
             reutilizadas += 1
             print(f"Reutilizada: {nombre}")
+            continue
+
+        if llamadas_gemini >= argumentos.max_nuevas:
+            guardadas_por_enlace.pop(enlace,None)
+            pendientes += 1
             continue
 
         print(f"Clasificando con Gemini: {nombre}",flush=True)
@@ -58,21 +77,22 @@ def main():
             "descripcion": descripcion,
         })
 
-        clasificaciones.append({
-            "enlace": enlace,
-            "nombre": nombre,
-            "descripcion": descripcion,
-            "clasificacion": resultado["clasificacion"],
-            "motivo": resultado["motivo"],
-        })
+        guardadas_por_enlace[enlace] = {
+           "enlace": enlace,
+           "nombre": nombre,
+           "descripcion": descripcion,
+           "clasificacion": resultado["clasificacion"],
+           "motivo": resultado["motivo"],
+        }
         
     ruta_salida.write_text(
-        json.dumps(clasificaciones,ensure_ascii=False,indent=2),
+        json.dumps(list (guardadas_por_enlace.values()),ensure_ascii=False,indent=2),        
         encoding="utf-8",
     )
 
     print(f"Clasificaciones reutilizadas: {reutilizadas}")
     print(f"Llamadas a Gemini: {llamadas_gemini}")
+    print(f"Ofertas pendientes: {pendientes}")
 
 if __name__== "__main__":
     main()

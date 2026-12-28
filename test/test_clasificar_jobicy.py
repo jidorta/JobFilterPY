@@ -30,12 +30,12 @@ def test_reclasifica_solo_la_oferta_que_cambio(tmp_path,monkeypatch):
         clasificar_jobicy,"clasificar_con_gemini",gemini_simulado
     )
 
-    clasificar_jobicy.main()
+    clasificar_jobicy.main([])
     assert llamadas == ["Backend Java","Full-Stack Engineer"]
 
     llamadas.clear()
     ofertas[1]["descripcion"] = "Desarrollo de servicios backend con Java."
 
-    clasificar_jobicy.main()
+    clasificar_jobicy.main([])
     assert llamadas == ["Full-Stack Engineer"]
 
