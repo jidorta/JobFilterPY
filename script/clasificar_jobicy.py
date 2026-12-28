@@ -18,29 +18,61 @@ def main():
 
     print(f"Ofertas seleccionadas: {len(candidatas)}")
 
+    ruta_salida = BASE / "salidas" / "jobicy_clasificacion.json"
+    guardadas_por_enlace = {}
+
+    if ruta_salida.is_file():
+        with ruta_salida.open(encoding="utf-8") as archivo:
+            guardadas = json.load(archivo)
+
+        guardadas_por_enlace = {
+            item["enlace"]: item for item in guardadas
+        }
+    reutilizadas = 0
+    llamadas_gemini = 0
+
     clasificaciones = []
 
     for oferta in candidatas:
-        print(f"\n{oferta['nombre']}", flush=True)
+        enlace = oferta["enlace"]
+        nombre = oferta["nombre"]
+        descripcion = oferta["descripcion"]
+        guardada = guardadas_por_enlace.get(enlace)
 
+        if(
+            guardada is not None
+            and guardada.get("nombre") == nombre
+            and guardada.get("descripcion") == descripcion
+
+        ):
+    
+            clasificaciones.append(guardada)
+            reutilizadas += 1
+            print(f"Reutilizada: {nombre}")
+            continue
+
+        print(f"Clasificando con Gemini: {nombre}",flush=True)
+        llamadas_gemini +=1
         resultado = clasificar_con_gemini({
-            "titulo": oferta["nombre"],
-            "descripcion": oferta["descripcion"],
+            "titulo": nombre,
+            "descripcion": descripcion,
         })
 
         clasificaciones.append({
-            "enlace": oferta["enlace"],
-            "nombre": oferta["nombre"],
+            "enlace": enlace,
+            "nombre": nombre,
+            "descripcion": descripcion,
             "clasificacion": resultado["clasificacion"],
-            "motivo": resultado["motivo"]
+            "motivo": resultado["motivo"],
         })
+        
+    ruta_salida.write_text(
+        json.dumps(clasificaciones,ensure_ascii=False,indent=2),
+        encoding="utf-8",
+    )
 
-        ruta_salida = BASE / "salidas" / "jobicy_clasificacion.json"
-        ruta_salida.write_text(
-            json.dumps(clasificaciones,ensure_ascii=False,indent=2),
-            encoding="utf-8",
-        )
-       
+    print(f"Clasificaciones reutilizadas: {reutilizadas}")
+    print(f"Llamadas a Gemini: {llamadas_gemini}")
 
 if __name__== "__main__":
     main()

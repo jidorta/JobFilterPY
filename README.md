@@ -208,7 +208,9 @@ python -m script.clasificar_jobicy
 El primer comando descarga las ofertas a `salidas/jobicy.json`.
 Si ya tienes ese archivo, puedes ejecutar directamente el segundo comando.
 
-El segundo comando llama a Gemini una vez por cada oferta seleccionada y
+El clasificador reutiliza la etiqueta y el motivo guardados cuando el enlace, 
+el título y la descripción de la oferta coinciden. 
+Solo llama a Gemini para ofertas nuevas o modificadas. y
 guarda el enlace, la etiqueta y el motivo en
 `salidas/jobicy_clasificacion.json`. Los archivos de `salidas/` se generan
 en local.
