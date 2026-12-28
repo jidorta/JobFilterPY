@@ -1,3 +1,7 @@
+import json
+
+from script import api
+
 from fastapi.testclient import TestClient
 
 from script.api import app
@@ -72,6 +76,44 @@ def test_listar_ofertas_pagina_los_resultados():
         "Técnico microinformático",
         "Administrador de sistemas",
     ]
+
+def test_filtra_clasificacion_ia_antes_de_paginar(tmp_path, monkeypatch):
+    salidas = tmp_path / "salidas"
+    salidas.mkdir()
+    monkeypatch.setattr(api,"DATOS", tmp_path / "datos")
+
+    oferta_base = {
+        "fecha": "2026-12-25",
+        "descripcion": "Experiencia con Java",
+        "coincidencias": "java",
+        "modalidad": "remoto",
+    }
+
+    ofertas = [
+        {**oferta_base, "nombre": "Full-Stack Engineer", "enlace": "https://example.com/1"},
+        {**oferta_base, "nombre": "Backend Java", "enlace": "https://example.com/2"},
+    ]
+
+    monkeypatch.setattr(api,"leer_ofertas_jobicy", lambda ruta: ofertas)
+
+    clasificaciones = [
+        {
+            "enlace": ofertas[0]["enlace"],
+            "clasificacion": "otro_perfil",
+            "motivo": "Java figura como un plus.",
+        },
+
+        {
+            "enlace": ofertas[1]["enlace"],
+            "clasificacion": "backend_java",
+            "motivo": "El puesto desarrolla servicios en Java.",
+        },
+    ]
+    (salidas / "jobicy_clasificacion.json").write_text(
+        json.dumps(clasificaciones), encoding="utf-8"
+    )
+
+
 
 def test_listar_ofertas_ordena_por_fecha_antes_de_paginar():
     respuesta = cliente.get(
