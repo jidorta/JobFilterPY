@@ -44,6 +44,7 @@ def listar_ofertas(
     orden: Literal["recientes","antiguas"] | None = None,
     fuente: Literal["csv", "remotive", "jobicy"] = "csv",
     excluir_no_compatibles: bool = False,
+    clasificacion_ia: Literal["backend_java", "otro_perfil", "dudosa"] | None= None,
 ):
     if fuente == "remotive":
         ruta = DATOS.parent / "salidas" / "remotive.json"
@@ -104,7 +105,7 @@ def listar_ofertas(
             reverse=orden == "recientes"
         )
     
-    pagina = resultados[desplazamiento:desplazamiento + limite]
+    
 
     if fuente == "jobicy":
         ruta = DATOS.parent / "salidas" / "jobicy_clasificacion.json"
@@ -116,7 +117,7 @@ def listar_ofertas(
                 item["enlace"]: item for item in clasificaciones
             }
 
-            for oferta in pagina:
+            for oferta in resultados:
                 enlace = oferta.get("enlace")
                 resultado = por_enlace.get(enlace)
                
@@ -124,5 +125,12 @@ def listar_ofertas(
                     oferta["clasificacion_ia"] = resultado["clasificacion"]
                     oferta["motivo_ia"] = resultado["motivo"]
 
+    if clasificacion_ia is not None:
+        resultados  = [
+            oferta for oferta in resultados
+            if oferta.get("clasificacion_ia") == clasificacion_ia
+        ]
+
+    pagina = resultados[desplazamiento:desplazamiento + limite]
     return {"total": len(resultados), "ofertas":pagina}
 

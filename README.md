@@ -240,6 +240,22 @@ Abre [JobFilterPY](http://localhost:4200/), selecciona **Jobicy** y busca
 y su motivo. Las búsquedas usan el JSON local, por lo que navegar por esas
 ofertas no requiere volver a llamar a Gemini.
 
+#### Filtrar solo ofertas de Backend Java
+
+En Angular, selecciona **Jobicy**, marca **Solo Backend Java (Jobicy)** y
+pulsa **Buscar**. El filtro conserva las ofertas con la etiqueta
+`backend_java`. Puedes combinarlo con la palabra clave y los demás
+filtros del formulario.
+
+También puedes usarlo directamente en la API:
+
+`GET /ofertas?fuente=jobicy&clasificacion_ia=backend_java`
+
+El filtro usa las etiquetas guardadas en `salidas/jobicy_clasificacion.json`.
+Si aún no has generado ese archivo, ejecuta primero `python -m script.clasificar_jobicy`.
+Una vez guardadas las etiquetas, cada búsqueda reutiliza el JSON local.
+
+
 ## Pruebas
 
 Desde la raíz del repositorio, instala las dependencias de desarrollo y

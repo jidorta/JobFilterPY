@@ -33,6 +33,7 @@ export class App{
     modalidad:string,
     fuente = 'csv',
     excluirNoCompatibles = false,
+    soloBackendJava = false,
   ):Promise<void>{
     const filtros = new URLSearchParams();
     filtros.set('fuente',fuente)
@@ -54,6 +55,10 @@ export class App{
     this.cargando.set(true);
 
     try{
+      if (fuente == 'jobicy' && soloBackendJava){
+        filtros.set('clasificacion_ia', 'backend_java');
+      }
+
       const respuesta = await fetch(`/ofertas?${filtros}`);
 
       if (!respuesta.ok){
