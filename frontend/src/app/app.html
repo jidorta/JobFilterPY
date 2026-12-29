@@ -29,6 +29,63 @@
     <button type="submit" [disabled]="cargando()">Buscar</button>
   </form>
 
+  <section>
+    <h2>Evaluación de Jobicy</h2>
+
+    <button
+      type="button"
+      (click)="cargarEvaluacion()"
+      [dir]="cargandoEvaluacion()"
+      >
+        {{cargandoEvaluacion() ? 'Cargando...': 'Ver evaluación de Jobicy'}}
+    </button>
+
+    @if (errorEvaluacion()){
+      <p role="alert">{{errorEvaluacion()}}</p>
+    }
+
+    @if (evaluacion(); as datos){
+      <p>Coincidencias con Gemini: {{datos.coincidencias}} de {{datos.total}}</p>
+      <p>Ofertas Backend Java que el filtro dejaría fuera: {{datos.backend_java_omitidas}}</p>
+
+      <table>
+        <caption>Filas: tus etiquetas. Columnas: etiquetas de Gemini</caption>
+        <thead>
+          <tr>
+            <th scope="col">Tu etiqueta</th>
+            @for (etiqueta of datos.etiquetas; track etiqueta){
+              <th scope="col">{{etiqueta}}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (fila of datos.matriz; track $index; let indice = $index){
+            <tr>
+               <th scope="row">{{ datos.etiquetas[indice] }}</th>
+               @for (valor of fila; track $index) {
+                   <td>{{ valor }}</td>
+                }
+
+            </tr>
+          }
+
+        </tbody>
+      </table>
+      <h3>Desacuerdos</h3>
+      <ul>
+        @for (oferta of datos.desacuerdos; track oferta.enlace){
+          <li>
+          {{ oferta.nombre }} — Tú: {{ oferta.etiqueta_manual }}.
+          Gemini: {{ oferta.etiqueta_gemini }}.
+        </li>
+        }@empty{
+          <li>No hay desacuerdos en esta muestra.</li>
+        }
+      </ul>
+    }
+
+  </section>
+
   @if (cargando()) {
     <p role="status">Buscando ofertas…</p>
   }

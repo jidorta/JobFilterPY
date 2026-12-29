@@ -4,6 +4,28 @@ from sklearn.metrics import confusion_matrix
 
 from script.clasificar_jobicy import BASE 
 
+def calcular_evaluacion():
+    ruta = BASE / "salidas" / "jobicy_evaluacion.json"
+    ofertas = json.loads(ruta.read_text(encoding="utf-8"))
+
+    etiquetas = ["backend_java", "otro_perfil", "dudosa"]
+    manuales = [oferta["etiqueta_manual"] for oferta in ofertas]
+    predcciones = [oferta["etiqueta_gemini"] for oferta in ofertas]
+    matriz = confusion_matrix(manuales,predcciones,labels=etiquetas)
+
+    return{
+        "total": len(ofertas),
+        "etiquetas": etiquetas,
+        "matriz": matriz.tolist(),
+        "coincidencias": int (matriz.trace()),
+        "backend_java_omitidas" : int(matriz[0, 1:].sum()),
+        "desacuerdos": [
+            oferta for oferta in ofertas
+            if oferta["etiqueta_manual"] != oferta["etiqueta_gemini"]
+        ],
+    }
+
+
 def main():
     ruta = BASE / "salidas" / "jobicy_evaluacion.json"
     ofertas = json.loads(ruta.read_text(encoding="utf-8"))

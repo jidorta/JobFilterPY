@@ -17,6 +17,20 @@ interface Busqueda{
   ofertas:Oferta[];
 }
 
+interface EvaluacionJobicy{
+  total: number;
+  etiquetas: string[];
+  matriz:number[][];
+  coincidencias: number;
+  backend_java_omitidas: number;
+  desacuerdos: {
+    enlace: string;
+    nombre: string;
+    etiqueta_manual: string;
+    etiqueta_gemini: string;
+  }[];
+}
+
 @Component({
   selector: 'app-root',
   templateUrl: './app.html',
@@ -27,7 +41,37 @@ export class App{
   readonly resultado = signal<Busqueda | null>(null);
   readonly cargando = signal(false);
   readonly error = signal('');
+  readonly evaluacion = signal<EvaluacionJobicy | null>(null);
+  readonly cargandoEvaluacion = signal(false);
+  readonly errorEvaluacion = signal('');
 
+  async cargarEvaluacion(): Promise<void>{
+    this.evaluacion.set(null);
+    this.errorEvaluacion.set('');
+    this.cargandoEvaluacion.set(true);
+
+    try{
+      const respuesta = await fetch('/evaluacion/jobicy');
+
+      if (!respuesta.ok){
+        this.errorEvaluacion.set(
+          respuesta.status == 404
+          ? 'Primero genera la evaluación con python -m script.etiquetar_jobicy'
+          : 'No se pudo cargar la evaluación de Jobicy',
+        );
+        return;
+      }
+
+
+      const datos: EvaluacionJobicy = await respuesta.json();
+      this.evaluacion.set(datos);
+    }catch(error){
+      console.error('Error al cargar la evaluación de Jobicy: ' , error);
+      this.errorEvaluacion.set('No se pudo cargar la evaluación de Jobicy.');
+    }finally{
+      this.cargandoEvaluacion.set(false);
+    }
+  }
   async buscar(
     palabra: string,
     modalidad:string,

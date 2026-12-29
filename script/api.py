@@ -134,3 +134,15 @@ def listar_ofertas(
     pagina = resultados[desplazamiento:desplazamiento + limite]
     return {"total": len(resultados), "ofertas":pagina}
 
+@app.get("/evaluacion/jobicy")
+def evaluacion_jobicy():
+    from script.evaluar_jobicy import calcular_evaluacion
+
+    try:
+        return calcular_evaluacion()
+    except FileNotFoundError as error:
+        raise HTTPException(
+            status_code=404,
+            detail="Primero genera la evaluación con python -m script.etiquetar_jobicy."
+        )from error
+
