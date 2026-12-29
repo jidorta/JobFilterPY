@@ -213,6 +213,8 @@ el evaluador. Este muestra la matriz de confusión, los desacuerdos y cuántas
 ofertas que marcaste como Backend Java habría dejado fuera el filtro.
 La evaluación usa datos guardados y no requiere una clave de Gemini.
 
+Con FastAPI y Angular en marcha, pulsa Ver evaluación de Jobicy para consultar la matriz de confusión, los desacuerdos con Gemini y las ofertas de Backend Java que el filtro dejaría fuera. La pantalla usa las etiquetas que ya guardaste.
+
 
 #### Descargar y clasificar las ofertas
 
