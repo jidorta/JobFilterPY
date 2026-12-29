@@ -197,6 +197,23 @@ sin llamar a Gemini.
 | `otro_perfil` | La oferta corresponde a otro perfil, aunque pueda mencionar Java. |
 | `dudosa` | La descripción deja dudas sobre el peso de Java en el puesto. |
 
+#### Evaluar las etiquetas de Gemini
+
+Desde la raíz del proyecto, instala `scikit-learn` y ejecuta los scripts:
+
+```powershell
+python -m pip install scikit-learn
+python -m script.etiquetar_jobicy
+python -m script.evaluar_jobicy
+```
+
+El primer script te pide una etiqueta por oferta sin mostrarte la de Gemini.
+Si ya tienes `salidas/jobicy_evaluacion.json`, puedes ejecutar directamente
+el evaluador. Este muestra la matriz de confusión, los desacuerdos y cuántas
+ofertas que marcaste como Backend Java habría dejado fuera el filtro.
+La evaluación usa datos guardados y no requiere una clave de Gemini.
+
+
 #### Descargar y clasificar las ofertas
 
 Desde la raíz del proyecto, abre PowerShell y configura `GEMINI_API_KEY`
