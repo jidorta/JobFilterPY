@@ -8,6 +8,18 @@ from script.demo_clasificacion import clasificar_con_gemini
 
 BASE = Path(__file__).resolve().parent.parent
 
+def guardar_clasificaciones(ruta_salida,guardadas_por_enlace):
+    temporal = ruta_salida.with_suffix(".json.tmp")
+    temporal.write_text(
+        json.dumps(
+            list(guardadas_por_enlace.values()),
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8"
+    )
+    temporal.replace(ruta_salida)
+
 def main(argv=None):
     
     parser = argparse.ArgumentParser(description="Clasifica ofertas de Jobicy. ")
@@ -52,6 +64,7 @@ def main(argv=None):
         nombre = oferta["nombre"]
         descripcion = oferta["descripcion"]
         guardada = guardadas_por_enlace.get(enlace)
+        guardar_clasificaciones(ruta_salida,guardadas_por_enlace)
 
         if(
             guardada is not None
@@ -85,10 +98,7 @@ def main(argv=None):
            "motivo": resultado["motivo"],
         }
         
-    ruta_salida.write_text(
-        json.dumps(list (guardadas_por_enlace.values()),ensure_ascii=False,indent=2),        
-        encoding="utf-8",
-    )
+    guardar_clasificaciones(ruta_salida,guardadas_por_enlace)
 
     print(f"Clasificaciones reutilizadas: {reutilizadas}")
     print(f"Llamadas a Gemini: {llamadas_gemini}")
