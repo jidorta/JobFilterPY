@@ -31,6 +31,14 @@ interface EvaluacionJobicy{
   }[];
 }
 
+type EtiquetaJobicy = 'backend_java' | 'otro_perfil' | 'dudosa';
+
+interface OfertaPendienteJobicy{
+  enlace: string;
+  nombre: string;
+  descripcion: string;
+}
+
 @Component({
   selector: 'app-root',
   templateUrl: './app.html',
@@ -48,12 +56,16 @@ export class App{
   readonly clasificandoJobicy = signal(false);
   readonly mensajeClasificacionJobicy = signal(' ');
 
+  readonly ofertaPendiente = signal<OfertaPendienteJobicy | null>(null);
+  readonly revisandoOferta = signal(false);
+  readonly mensajeRevision = signal('');
+
   async clasificarJobicy(): Promise<void>{
     this.clasificandoJobicy.set(true);
     this.mensajeClasificacionJobicy.set('');
 
     try {
-      const respuesta = await fetch('/clasificaciones/jobicy/?max_nuevas=0',{
+      const respuesta = await fetch('/clasificaciones/jobicy/?max_nuevas=1',{
         method: 'POST',
       });
 
@@ -84,6 +96,75 @@ export class App{
       this.clasificandoJobicy.set(false);
     }
   }
+
+
+  async cargarOfertaPendiente():Promise<void>{
+    this.revisandoOferta.set(true);
+    this.mensajeRevision.set('');
+    this.ofertaPendiente.set(null);
+
+
+    try{
+      const respuesta = await fetch('/evaluacion/jobicy/pendiente');
+      if (!respuesta.ok){
+        this.mensajeRevision.set('No se pudo cargar la oferta pendiente.');
+        return;
+      }
+
+      const datos : {oferta: OfertaPendienteJobicy | null} = await respuesta.json();
+      this.ofertaPendiente.set(datos.oferta);
+
+      if(datos.oferta == null){
+        this.mensajeClasificacionJobicy.set('No hay ofertas pendientes de revisión.');
+      }
+
+    }catch{
+      this.mensajeRevision.set('No se pudo conectar con FastAPI.');
+    }finally{
+      this.revisandoOferta.set(false);
+    }
+  }
+
+  async guardarEtiquetaManual(etiqueta: EtiquetaJobicy):Promise<void>{
+    const oferta = this.ofertaPendiente();
+    if (oferta == null){
+      return;
+    }
+
+    this.revisandoOferta.set(true);
+    this.mensajeRevision.set('');
+
+    try{
+      const respuesta = await fetch('/evaluacion/jobicy/etiquetas',{
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+        enlace: oferta.enlace,
+        etiqueta_manual: etiqueta,
+      }),
+    });
+
+    if(respuesta.status == 400){
+      this.ofertaPendiente.set(null);
+      this.mensajeRevision.set('La oferta ya fue revisada. Puedes cargar la siguiente.');
+      return;
+    }
+
+    if (!respuesta.ok){
+      this.mensajeRevision.set('No se pudo guardar tu etiqueta.');
+      return;
+    }
+
+    const registro: {etiqueta_gemini: EtiquetaJobicy} = await respuesta.json()
+    this.ofertaPendiente.set(null);
+    this.mensajeRevision.set('Etiqueta guardada. Gemini eligió ${registro.etiqueta_gemini}.');
+    await this.cargarEvaluacion()
+  } catch {
+    this.mensajeRevision.set('No se pudo conectar con FastAPI.');
+  } finally {
+    this.revisandoOferta.set(false);
+  }
+ }
 
   async cargarEvaluacion(): Promise<void>{
     this.evaluacion.set(null);

@@ -33,7 +33,7 @@
     (click)="clasificarJobicy()"
     [disabled]="clasificandoJobicy()"
   >
-    {{clasificandoJobicy() ? 'Comprobando...': 'Comprobar ofertas pendientes'}}
+    {{clasificandoJobicy() ? 'Clasificando...': 'Clasificar una oferta pendiente'}}
   </button>
   @if (mensajeClasificacionJobicy(); as mensaje){
     <p role="status">{{mensaje }}</p>
@@ -52,6 +52,34 @@
     @if (errorEvaluacion()){
       <p role="alert">{{errorEvaluacion()}}</p>
     }
+
+    <button type="button" (click)="cargarOfertaPendiente()"  [disabled]="revisandoOferta()">
+      Revisar siguiente oferta
+    </button>
+
+    @if (mensajeRevision(); as mensaje){
+      <p role="status">{{ mensaje }}</p>
+    }
+
+    @if (ofertaPendiente(); as oferta){
+      <h3>{{ oferta.nombre }}</h3>
+      <p> {{ oferta.descripcion }}</p>
+
+      <button type="button" (click)="guardarEtiquetaManual('backend_java')" [disabled]="revisandoOferta()">
+        Backend Java
+      </button>
+
+      <button type="button" (click)="guardarEtiquetaManual('otro_perfil')" [disabled]="revisandoOferta()">
+        Otro perfil
+      </button>
+
+      <button type="button" (click)="guardarEtiquetaManual('dudosa')" [disabled]="revisandoOferta()">
+        Dudosa
+      </button>
+
+    }
+
+
 
     @if (evaluacion(); as datos){
       <div class="resumen-evaluacion">

@@ -8,6 +8,7 @@ from script.filtrar_ofertas import (buscar_ofertas, clasificar_ubicacion_espana,
 from script.importar_remotive import leer_ofertas_remotive
 from script.importar_jobicy import leer_ofertas_jobicy
 from script.clasificar_jobicy import clasificar_ofertas_jobicy
+from script.clasificar_jobicy import guardar_clasificaciones
 from threading import Lock
 
 class OfertaRespuesta(BaseModel):
@@ -172,3 +173,80 @@ def ejecutar_clasificacion_jobicy(
     finally:
         bloqueo_clasificacion_jobicy.release()
 
+
+@app.get("/evaluacion/jobicy/pendiente")
+def siguiente_oferta_para_evaluar():
+    salidas = DATOS.parent / "salidas"
+    ruta_clasificaciones = salidas / "jobicy_clasificacion.json"
+    ruta_evaluacion = salidas / "jobicy_evaluacion.json"
+
+    if not ruta_clasificaciones.is_file():
+        return {"oferta": None}
+
+    clasificaciones = json.loads(ruta_clasificaciones.read_text(encoding="utf-8"))
+    revisadas = set()
+
+    if ruta_evaluacion.is_file():
+        evaluacion = json.loads(ruta_evaluacion.read_text(encoding="utf-8"))
+        revisadas = {item["enlace"] for item in evaluacion}
+
+    for oferta in clasificaciones:
+        if oferta["enlace"] not in revisadas:
+            return {
+                "oferta": {
+                    "enlace": oferta["enlace"],
+                    "nombre": oferta["nombre"],
+                    "descripcion": oferta.get("descripcion", ""),
+             },
+        }
+    return {'oferta': None}
+
+class EtiquetaManualJobicy(BaseModel):
+    enlace: str
+    etiqueta_manual: Literal["backend_java","otro_perfil", "dudosa"]
+
+bloqueo_clasificacion_jobicy = Lock()
+bloqueo_evaluacion_jobicy = Lock()
+
+
+@app.post("/evaluacion/jobicy/etiquetas")
+def guardar_etiqueta_jobicy(peticion: EtiquetaManualJobicy):
+    salidas = DATOS.parent / "salidas"
+    ruta_clasificaciones = salidas / "jobicy_clasificacion.json"
+    ruta_evaluacion = salidas / "jobicy_evaluacion.json"
+
+    with bloqueo_evaluacion_jobicy:
+        if not ruta_clasificaciones.is_file():
+            raise HTTPException(404, "Primero clasifica las ofertas de Jobicy.")
+
+        clasificaciones = json.loads(
+            ruta_clasificaciones.read_text(encoding="utf-8")
+        )
+        oferta = next(
+            (item for item in clasificaciones if item["enlace"]== peticion.enlace),
+            None,
+        )
+        if oferta is None:
+            raise HTTPException(404, "No se encontró la oferta clasificada.")
+
+        evaluacion = {}
+        if ruta_evaluacion.is_file():
+            guardadas = json.loads(ruta_evaluacion.read_text(encoding="utf-8"))
+            evaluacion = {item["enlace"]: item for item in guardadas}
+
+        anterior = evaluacion.get(peticion.enlace)
+        if anterior is not None:
+            if anterior["etiqueta_manual"] == peticion.etiqueta_manual:
+                return anterior
+            raise HTTPException(409,"Esta oferta ya tiene una etiqueta manual.")
+
+        registro = {
+            "enlace": oferta["enlace"],
+            "nombre": oferta["nombre"],
+            "etiqueta_manual": peticion.etiqueta_manual,
+            "etiqueta_gemini": oferta["clasificacion"],
+        }
+
+        evaluacion[peticion.enlace] = registro
+        guardar_clasificaciones(ruta_evaluacion, evaluacion)
+        return registro 

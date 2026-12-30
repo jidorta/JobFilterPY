@@ -9,5 +9,12 @@
 
   "/clasificaciones/jobicy":{
     "target": "http://127.0.0.1:8000"
+  },
+
+  "/evaluacion/jobicy/pendiente": {
+    "target": "http://127.0.0.1:8000"
+  },
+" /evaluacion/jobicy/etiquetas": {
+    "target": "http://127.0.0.1:8000"
   }
 }

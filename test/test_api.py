@@ -137,6 +137,73 @@ def test_filtra_clasificacion_ia_antes_de_paginar(tmp_path, monkeypatch):
     assert respuesta.json() == {"total": 0, "ofertas": []}
 
 
+def test_muestra_oferta_pendiente_sin_revelar_etiqueta(tmp_path,monkeypatch):
+    salidas = tmp_path / "salidas"
+    salidas.mkdir()
+    monkeypatch.setattr(api,"DATOS", tmp_path / "datos")
+
+    oferta ={
+        "enlace": "https://example.com/1",
+        "nombre": "Backend Java",
+        "descripcion": "Desarrollo de APIs con Java.",
+        "clasificacion": "backend_java",
+        "motivo": "Java es un requisito.",
+    }
+    (salidas / "jobicy_clasificacion.json").write_text(
+        json.dumps([oferta]),encoding="utf-8"
+    )
+
+    respuesta = cliente.get("/evaluacion/jobicy/pendiente")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {
+        "oferta": {
+            "enlace": oferta["enlace"],
+            "nombre": oferta["nombre"],
+            "descripcion": oferta["descripcion"],
+        }
+    }
+
+    
+def test_guarda_etiqueta_manual_y_retirala_de_pendientes(tmp_path,monkeypatch):
+    salidas = tmp_path / "salidas"
+    salidas.mkdir()
+    monkeypatch.setattr(api,"DATOS", tmp_path/ "datos")  
+
+    oferta = {
+        "enlace": "https://example.com/1",
+        "nombre": "Backend Java",
+        "descripcion": "Desarrollo de APIs con Java.",
+        "clasificacion": "backend_java",
+        "motivo": "Java es un requisito.",
+    }
+    (salidas / "jobicy_clasificacion.json").write_text(
+        json.dumps([oferta]), encoding="utf-8"
+
+    )
+
+    peticion = {"enlace": oferta["enlace"], "etiqueta_manual": "dudosa"}
+    respuesta = cliente.post("/evaluacion/jobicy/etiquetas", json=peticion)
+
+    assert respuesta.status_code == 200
+    registro = respuesta.json()
+    assert registro["etiqueta_manual"] == "dudosa"
+    assert registro["etiqueta_gemini"] == "backend_java"
+
+    repetida = cliente.post("/evaluacion/jobicy/etiquetas",json=peticion)
+    assert repetida.status_code == 200
+    assert repetida.json() == registro
+
+    ruta = salidas / "jobicy_evaluacion.json"
+    assert json.loads(ruta.read_text(encoding="utf-8")) == [registro]
+
+    pendiente = cliente.get("/evaluacion/jobicy/pendiente")
+    assert pendiente.status_code == 200
+    assert pendiente.json() == {"oferta": None}
+
+
+
+
 
 def test_listar_ofertas_ordena_por_fecha_antes_de_paginar():
     respuesta = cliente.get(
