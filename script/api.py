@@ -7,6 +7,9 @@ from script.filtrar_ofertas import (buscar_ofertas, clasificar_ubicacion_espana,
     procesar)
 from script.importar_remotive import leer_ofertas_remotive
 from script.importar_jobicy import leer_ofertas_jobicy
+from script.clasificar_jobicy import clasificar_ofertas_jobicy
+from threading import Lock
+
 class OfertaRespuesta(BaseModel):
     fecha: str
     nombre: str
@@ -145,4 +148,27 @@ def evaluacion_jobicy():
             status_code=404,
             detail="Primero genera la evaluación con python -m script.etiquetar_jobicy."
         )from error
+
+bloqueo_clasificacion_jobicy = Lock()
+
+
+@app.post("/clasificaciones/jobicy")
+def ejecutar_clasificacion_jobicy(
+    max_nuevas: int = Query(default=0, ge=0, le=3)
+):
+    if not bloqueo_clasificacion_jobicy.acquire(blocking=False):
+        raise HTTPException(
+            status_code=409,
+            detail="Ya hay una clasificación de Jobicy en curso",
+        )
+
+    try:
+        return clasificar_ofertas_jobicy(max_nuevas)
+    except FileNotFoundError as error:
+        raise HTTPException(
+            status_code=404,
+            detail="Primero descarga las ofertas de Jobicy.",
+        )from error
+    finally:
+        bloqueo_clasificacion_jobicy.release()
 

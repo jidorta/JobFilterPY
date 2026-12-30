@@ -45,6 +45,46 @@ export class App{
   readonly cargandoEvaluacion = signal(false);
   readonly errorEvaluacion = signal('');
 
+  readonly clasificandoJobicy = signal(false);
+  readonly mensajeClasificacionJobicy = signal(' ');
+
+  async clasificarJobicy(): Promise<void>{
+    this.clasificandoJobicy.set(true);
+    this.mensajeClasificacionJobicy.set('');
+
+    try {
+      const respuesta = await fetch('/clasificaciones/jobicy/?max_nuevas=0',{
+        method: 'POST',
+      });
+
+      if (respuesta.status == 409){
+        this.mensajeClasificacionJobicy.set('Ya hay una clasificación en curso.');
+        return;
+      }
+
+      if (!respuesta.ok){
+        this.mensajeClasificacionJobicy.set('No se pudo consultar la clasificación de Jobicy.');
+        return;
+      }
+
+      const resumen: {
+        reutilizadas: number;
+        llamadas_gemini: number;
+        pendientes: number;
+      } = await respuesta.json();
+
+      this.mensajeClasificacionJobicy.set(
+        `${resumen.reutilizadas} reutilizadas · ` +
+        `${resumen.llamadas_gemini} llamadas a Gemini · ` +
+        `${resumen.pendientes} pendientes`,
+      );
+    }catch{
+      this.mensajeClasificacionJobicy.set('No se pudo obtener el resumen de Jobicy.');
+    }finally{
+      this.clasificandoJobicy.set(false);
+    }
+  }
+
   async cargarEvaluacion(): Promise<void>{
     this.evaluacion.set(null);
     this.errorEvaluacion.set('');
