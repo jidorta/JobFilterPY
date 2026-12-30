@@ -113,6 +113,29 @@ def test_filtra_clasificacion_ia_antes_de_paginar(tmp_path, monkeypatch):
         json.dumps(clasificaciones), encoding="utf-8"
     )
 
+    respuesta = cliente.get(
+        "/ofertas",
+        params={
+            "fuente": "jobicy",
+            "clasificacion_ia": "backend_java",
+            "limite": 1
+        
+        }
+    )
+
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert datos ["total"] == 1
+    assert[oferta["nombre"] for oferta in datos["ofertas"]]==["Backend Java"]
+
+    respuesta = cliente.get(
+        "/ofertas",
+        params={"fuente": "jobicy", "clasificacion_ia": "dudosa"},
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"total": 0, "ofertas": []}
+
 
 
 def test_listar_ofertas_ordena_por_fecha_antes_de_paginar():

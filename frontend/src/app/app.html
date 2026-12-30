@@ -45,8 +45,16 @@
     }
 
     @if (evaluacion(); as datos){
-      <p>Coincidencias con Gemini: {{datos.coincidencias}} de {{datos.total}}</p>
-      <p>Ofertas Backend Java que el filtro dejaría fuera: {{datos.backend_java_omitidas}}</p>
+      <div class="resumen-evaluacion">
+        <div class="metrica-evaluacion"></div>
+          <strong>{{datos.coincidencias}} de {{datos.total}}</strong>
+          <span>Coincidencias con Gemini</span>
+      </div>
+
+      <div class="metrica-evaluacion">
+          <strong>{{datos.backend_java_omitidas}}</strong>
+          <span>Ofertas Backend Java que el filtro dejaría fuera</span>
+      </div>
 
       <table>
         <caption>Filas: tus etiquetas. Columnas: etiquetas de Gemini</caption>
@@ -117,7 +125,10 @@
           </span>
         </div>
 
-        <p>{{ oferta.descripcion }}</p>
+       <details class="oferta-descripcion">
+          <summary>Ver descripción completa</summary>
+          <p>{{ oferta.descripcion }}</p>
+      </details>
 
         @if (oferta.clasificacion_ia){
           <p>

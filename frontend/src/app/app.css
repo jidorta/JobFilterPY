@@ -101,3 +101,27 @@ article p {
   background: #fef3c7;
   color: #92400e;
 }
+.resumen-evaluacion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.metrica-evaluacion {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  background: #f4f8fc;
+}
+
+.metrica-evaluacion strong {
+  font-size: 1.5rem;
+  color: #17365d;
+}
+
+.metrica-evaluacion span {
+  color: #334155;
+}
