@@ -197,24 +197,6 @@ sin llamar a Gemini.
 | `otro_perfil` | La oferta corresponde a otro perfil, aunque pueda mencionar Java. |
 | `dudosa` | La descripción deja dudas sobre el peso de Java en el puesto. |
 
-#### Evaluar las etiquetas de Gemini
-
-Desde la raíz del proyecto, instala `scikit-learn` y ejecuta los scripts:
-
-```powershell
-python -m pip install scikit-learn
-python -m script.etiquetar_jobicy
-python -m script.evaluar_jobicy
-```
-
-El primer script te pide una etiqueta por oferta sin mostrarte la de Gemini.
-Si ya tienes `salidas/jobicy_evaluacion.json`, puedes ejecutar directamente
-el evaluador. Este muestra la matriz de confusión, los desacuerdos y cuántas
-ofertas que marcaste como Backend Java habría dejado fuera el filtro.
-La evaluación usa datos guardados y no requiere una clave de Gemini.
-
-Con FastAPI y Angular en marcha, pulsa Ver evaluación de Jobicy para consultar la matriz de confusión, los desacuerdos con Gemini y las ofertas de Backend Java que el filtro dejaría fuera. La pantalla usa las etiquetas que ya guardaste.
-
 
 #### Descargar y clasificar las ofertas
 
@@ -231,7 +213,7 @@ Si ya tienes ese archivo, puedes ejecutar directamente el segundo comando.
 
 El clasificador reutiliza la etiqueta y el motivo guardados cuando el enlace, 
 el título y la descripción de la oferta coinciden. 
-Solo llama a Gemini para ofertas nuevas o modificadas. y
+Solo llama a Gemini para ofertas nuevas o modificadas. El clasificador
 guarda el enlace, la etiqueta y el motivo en
 `salidas/jobicy_clasificacion.json`. Los archivos de `salidas/` se generan
 en local.
@@ -277,6 +259,28 @@ También puedes usarlo directamente en la API:
 El filtro usa las etiquetas guardadas en `salidas/jobicy_clasificacion.json`.
 Si aún no has generado ese archivo, ejecuta primero `python -m script.clasificar_jobicy`.
 Una vez guardadas las etiquetas, cada búsqueda reutiliza el JSON local.
+
+
+#### Evaluar las etiquetas de Gemini
+
+Antes de etiquetar, sigue el apartado «Descargar y clasificar las ofertas»
+para generar `salidas/jobicy_clasificacion.json`. Desde la raíz del proyecto,
+ejecuta estos comandos con el mismo intérprete de Python que usa FastAPI:
+
+```powershell
+python -m pip install scikit-learn
+python -m script.etiquetar_jobicy
+python -m script.evaluar_jobicy
+```
+
+El primer script te pide una etiqueta por oferta sin mostrarte la de Gemini.
+Si ya tienes `salidas/jobicy_evaluacion.json`, puedes ejecutar directamente
+el evaluador. Este muestra la matriz de confusión, los desacuerdos y cuántas
+ofertas que marcaste como Backend Java habría dejado fuera el filtro.
+La evaluación usa datos guardados y no requiere una clave de Gemini.
+
+Con FastAPI y Angular en marcha, pulsa Ver evaluación de Jobicy para consultar la matriz de confusión, los desacuerdos con Gemini y las ofertas de Backend Java que el filtro dejaría fuera. La pantalla usa las etiquetas que ya guardaste.
+
 
 
 ## Pruebas
