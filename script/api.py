@@ -1,5 +1,7 @@
 import json
-
+import os
+import psycopg
+from script.repositorio_clasificaciones import leer_clasificaciones_postgres
 from typing import Literal
 from fastapi  import FastAPI, HTTPException, Query
 from pydantic import BaseModel
@@ -50,41 +52,38 @@ def listar_ofertas(
     excluir_no_compatibles: bool = False,
     clasificacion_ia: Literal["backend_java", "otro_perfil", "dudosa"] | None= None,
 ):
-    if fuente == "remotive":
-        ruta = DATOS.parent / "salidas" / "remotive.json"
+    salidas = DATOS.parent / "salidas"
 
+    if fuente == "remotive":        
         try:
-            validas = leer_ofertas_remotive(ruta)
-        except FileExistsError as error:
+            validas = leer_ofertas_remotive(salidas / "remotive.json")
+        except FileNotFoundError as error:
             raise HTTPException(
                 status_code=503,
                 detail="Falta la copia local en salidas/remotive.json",
             ) from error
 
     elif fuente == "jobicy":
-        ruta = DATOS.parent / "salidas" / "jobicy.json"
-
         try:
-            validas = leer_ofertas_jobicy(ruta)
+            validas = leer_ofertas_jobicy(salidas / "jobicy.json")               
         except FileNotFoundError as error:
-            raise HTTPException(
-                status_code= 503,
-                detail="Falta salidas/jobicy.json. Ejecuta python -m script.actualizar_jobicy",
+                raise HTTPException(
+                    status_code= 503,
+                    detail="Falta salidas/jobicy.json. Ejecuta python -m script.actualizar_jobicy",
             )from error
-
-
 
     else:
         filas = leer_csv(DATOS / "ofertas.csv")
         validas, _ = procesar(filas)
 
+      
     try:
         resultados = buscar_ofertas(
             validas,
-            palabra=palabra,
-            modalidad=modalidad,
-            desde=desde,
-            hasta=hasta,
+            palabra = palabra,
+            modalidad = modalidad,
+            desde = desde,
+            hasta = hasta,
         )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
@@ -102,41 +101,53 @@ def listar_ofertas(
                 if oferta["compatibilidad_espana"] != "no_compatible"
             ]
 
-    if orden is not None:
-        resultados = sorted(
-            resultados,
-            key=lambda oferta: oferta["fecha"],
-            reverse=orden == "recientes"
-        )
-    
-    
-
     if fuente == "jobicy":
-        ruta = DATOS.parent / "salidas" / "jobicy_clasificacion.json"
-       
-        if ruta.is_file():
-            with ruta.open(encoding="utf-8") as archivo:
-                clasificaciones = json.load(archivo)
-            por_enlace = {
-                item["enlace"]: item for item in clasificaciones
-            }
+        enlaces = [
+            oferta["enlace"] for oferta in resultados if oferta.get("enlace")
+        ]
 
-            for oferta in resultados:
-                enlace = oferta.get("enlace")
-                resultado = por_enlace.get(enlace)
-               
-                if resultado is not None:
-                    oferta["clasificacion_ia"] = resultado["clasificacion"]
-                    oferta["motivo_ia"] = resultado["motivo"]
+        try:
+            por_enlace = leer_clasificaciones_postgres(enlaces)
+        except psycopg.OperationalError as error:
+            raise HTTPException(
+                status_code=503,
+                detail="No se pudo conectar con PostgreSQL.",
+            )from error
+
+        for oferta in resultados:
+            guardada = por_enlace.get(oferta.get("enlace"))
+            if guardada is None:
+                continue
+
+            if(
+                guardada["nombre"] != oferta["nombre"]
+                or guardada["descripcion"] != oferta["descripcion"]
+            ):
+                continue
+
+            oferta["clasificacion_ia"] = guardada["clasificacion"]
+            oferta["motivo_ia"] = guardada["motivo"]
 
     if clasificacion_ia is not None:
-        resultados  = [
+        resultados = [
             oferta for oferta in resultados
             if oferta.get("clasificacion_ia") == clasificacion_ia
         ]
 
+    if orden is not None:
+        resultados = sorted(
+            resultados,
+            key=lambda oferta: oferta["fecha"],
+            reverse=orden == "recientes",
+        )
+
     pagina = resultados[desplazamiento:desplazamiento + limite]
-    return {"total": len(resultados), "ofertas":pagina}
+    return {"total" : len(resultados), "ofertas": pagina}
+        
+    
+    
+
+   
 
 @app.get("/evaluacion/jobicy")
 def evaluacion_jobicy():
