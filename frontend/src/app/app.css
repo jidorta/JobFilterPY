@@ -125,3 +125,68 @@ article p {
 .metrica-evaluacion span {
   color: #334155;
 }
+.matriz-evaluacion {
+  margin-block: 20px;
+  overflow-x: auto;
+}
+
+.matriz-evaluacion table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.matriz-evaluacion caption {
+  padding-bottom: 10px;
+  color: #475569;
+  text-align: left;
+}
+
+.matriz-evaluacion th,
+.matriz-evaluacion td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #dbe4ee;
+  text-align: center;
+}
+
+.matriz-evaluacion th:first-child {
+  text-align: left;
+}
+
+.matriz-evaluacion thead {
+  background: #eaf1f8;
+  color: #17365d;
+}
+
+.matriz-evaluacion td.coincidencia {
+  background: #e6f4ee;
+  color: #15583b;
+  font-weight: 700;
+}
+
+.lista-desacuerdos {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-desacuerdos li {
+  padding: 12px 14px;
+  border: 1px solid #dbe4ee;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.etiquetas-desacuerdo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.etiquetas-desacuerdo span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #eef3f8;
+  color: #334155;
+}
