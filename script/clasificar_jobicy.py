@@ -6,6 +6,11 @@ from script.filtrar_ofertas import buscar_palabras
 from script.importar_jobicy import leer_ofertas_jobicy
 from script.demo_clasificacion import clasificar_con_gemini
 
+from script.repositorio_clasificaciones import(
+    guardar_clasificacion_jobicy,
+    leer_clasificaciones_postgres,
+)
+
 BASE = Path(__file__).resolve().parent.parent
 
 def guardar_clasificaciones(ruta_salida,guardadas_por_enlace):
@@ -30,15 +35,10 @@ def clasificar_ofertas_jobicy(max_nuevas: int)-> dict[str,int]:
 
     print(f"Ofertas seleccionadas: {len(candidatas)}")
 
-    ruta_salida = BASE / "salidas" / "jobicy_clasificacion.json"
-    guardadas_por_enlace = {}
+    enlaces = [oferta["enlace"] for oferta in candidatas]
+    guardadas_por_enlace = leer_clasificaciones_postgres(enlaces)
 
-    if ruta_salida.is_file():
-        with ruta_salida.open(encoding="utf-8") as archivo:
-            guardadas = json.load(archivo)
-
-        guardadas_por_enlace = {item["enlace"]: item for item in guardadas}
-
+    
     reutilizadas = 0
     llamadas_gemini = 0
     pendientes = 0
@@ -59,35 +59,32 @@ def clasificar_ofertas_jobicy(max_nuevas: int)-> dict[str,int]:
             print(f"Reutilizada: {nombre}")
             continue
 
-        if llamadas_gemini >= max_nuevas:
-            guardadas_por_enlace.pop(enlace,None)
+        if llamadas_gemini >= max_nuevas:            
             pendientes += 1
             continue
 
-        print(f"Clasificando con Gemini: {nombre}", flush= True)
+        print(f"Clasificando con Gemini: {nombre}", flush=True)
         llamadas_gemini += 1
         resultado = clasificar_con_gemini({
             "titulo": nombre,
             "descripcion": descripcion,
         })
 
-        guardadas_por_enlace[enlace] = {
+        clasificacion = {
             "enlace": enlace,
             "nombre": nombre,
             "descripcion": descripcion,
             "clasificacion": resultado["clasificacion"],
             "motivo": resultado["motivo"],
         }
-        guardar_clasificaciones(ruta_salida, guardadas_por_enlace)
+        guardar_clasificacion_jobicy(clasificacion)
+        guardadas_por_enlace[enlace] = clasificacion
 
-    guardar_clasificaciones(ruta_salida,guardadas_por_enlace)
-
-    return {
+    return{
         "reutilizadas" : reutilizadas,
-        "llamadas_gemini" : llamadas_gemini,
-        "pendientes" : pendientes,
+        "llamadas_gemini": llamadas_gemini,
+        "pendientes": pendientes
     }
-
 
 def main(argv=None):
     

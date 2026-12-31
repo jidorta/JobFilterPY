@@ -20,6 +20,17 @@ def guardar_clasificaciones_postgres(conexion,clasificacion):
         clasificacion,
     )
 
+def guardar_clasificacion_jobicy(clasificacion):
+    with psycopg.connect(
+        host="127.0.0.1",
+        port=5433,
+        dbname="jobfilter",
+        user="jobfilter",
+        connect_timeout=5,
+    )as conexion:
+        guardar_clasificaciones_postgres(conexion, clasificacion)
+
+
 def buscar_clasificacion_postgres(conexion,enlace):
     with conexion.cursor(row_factory=dict_row) as cursor:
         cursor.execute(
