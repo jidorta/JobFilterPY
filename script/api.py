@@ -187,30 +187,34 @@ def ejecutar_clasificacion_jobicy(
 
 @app.get("/evaluacion/jobicy/pendiente")
 def siguiente_oferta_para_evaluar():
-    salidas = DATOS.parent / "salidas"
-    ruta_clasificaciones = salidas / "jobicy_clasificacion.json"
-    ruta_evaluacion = salidas / "jobicy_evaluacion.json"
-
-    if not ruta_clasificaciones.is_file():
-        return {"oferta": None}
-
-    clasificaciones = json.loads(ruta_clasificaciones.read_text(encoding="utf-8"))
+    ruta_evaluacion = DATOS.parent / "salidas" / "jobicy_evaluacion.json"
     revisadas = set()
 
     if ruta_evaluacion.is_file():
-        evaluacion = json.loads(ruta_evaluacion.read_text(encoding="utf-8"))
-        revisadas = {item["enlace"] for item in evaluacion}
+        evaluación = json.loads(ruta_evaluacion.read_text(encoding="utf-8"))
+        revisadas = {item["enlace"] for item in evaluación}
 
-    for oferta in clasificaciones:
-        if oferta["enlace"] not in revisadas:
+    try:
+        clasificaciones = leer_clasificaciones_postgres()
+    except psycopg.OperationalError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="No se pudo conectar con PostgreSQL.",
+        )from error
+
+    for enlace,oferta in clasificaciones.items():
+        if enlace not in revisadas:
             return {
-                "oferta": {
-                    "enlace": oferta["enlace"],
+                 "oferta": {
+                    "enlace": enlace,
                     "nombre": oferta["nombre"],
-                    "descripcion": oferta.get("descripcion", ""),
-             },
-        }
-    return {'oferta': None}
+                    "descripcion": oferta["descripcion"],
+                },
+            }
+
+    return {"oferta": None}
+
+
 
 class EtiquetaManualJobicy(BaseModel):
     enlace: str
@@ -222,42 +226,39 @@ bloqueo_evaluacion_jobicy = Lock()
 
 @app.post("/evaluacion/jobicy/etiquetas")
 def guardar_etiqueta_jobicy(peticion: EtiquetaManualJobicy):
-    salidas = DATOS.parent / "salidas"
-    ruta_clasificaciones = salidas / "jobicy_clasificacion.json"
-    ruta_evaluacion = salidas / "jobicy_evaluacion.json"
+   ruta_evaluacion = DATOS.parent / "salidas" / "jobicy_evaluacion.json"
+   enlace = peticion.enlace
 
-    with bloqueo_evaluacion_jobicy:
-        if not ruta_clasificaciones.is_file():
-            raise HTTPException(404, "Primero clasifica las ofertas de Jobicy.")
+   with bloqueo_evaluacion_jobicy:
+    evaluacion = {}
+    if ruta_evaluacion.is_file():
+        guardadas = json.loads(ruta_evaluacion.read_text(encoding="utf-8"))
+        evaluacion = {item["enlace"]: item for item in guardadas}
 
-        clasificaciones = json.loads(
-            ruta_clasificaciones.read_text(encoding="utf-8")
-        )
-        oferta = next(
-            (item for item in clasificaciones if item["enlace"]== peticion.enlace),
-            None,
-        )
-        if oferta is None:
-            raise HTTPException(404, "No se encontró la oferta clasificada.")
+    anterior = evaluacion.get(enlace)
+    if anterior is not None:
+        if anterior["etiqueta_manual"] == peticion.etiqueta_manual:
+            return anterior
+        raise HTTPException(409, "Esta oferta ya tiene una etiqueta manual.")
 
-        evaluacion = {}
-        if ruta_evaluacion.is_file():
-            guardadas = json.loads(ruta_evaluacion.read_text(encoding="utf-8"))
-            evaluacion = {item["enlace"]: item for item in guardadas}
+    try:
+        oferta = leer_clasificaciones_postgres([enlace]).get(enlace)
+    except psycopg.OperationalError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="No se pudo conectar con PostgreSQL."
+        )from error
 
-        anterior = evaluacion.get(peticion.enlace)
-        if anterior is not None:
-            if anterior["etiqueta_manual"] == peticion.etiqueta_manual:
-                return anterior
-            raise HTTPException(409,"Esta oferta ya tiene una etiqueta manual.")
+    if oferta is None:
+        raise HTTPException(404, "No se encontró la oferta clasificada.")
 
-        registro = {
-            "enlace": oferta["enlace"],
-            "nombre": oferta["nombre"],
-            "etiqueta_manual": peticion.etiqueta_manual,
-            "etiqueta_gemini": oferta["clasificacion"],
-        }
-
-        evaluacion[peticion.enlace] = registro
-        guardar_clasificaciones(ruta_evaluacion, evaluacion)
-        return registro 
+    registro = {
+        "enlace": enlace,
+        "nombre": oferta["nombre"],
+        "etiqueta_manual": peticion.etiqueta_manual,
+        "etiqueta_gemini": oferta["clasificacion"],
+           
+    }
+    evaluacion[enlace] = registro
+    guardar_clasificaciones(ruta_evaluacion,evaluacion)
+    return registro

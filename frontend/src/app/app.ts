@@ -157,7 +157,7 @@ export class App{
 
     const registro: {etiqueta_gemini: EtiquetaJobicy} = await respuesta.json()
     this.ofertaPendiente.set(null);
-    this.mensajeRevision.set('Etiqueta guardada. Gemini eligió ${registro.etiqueta_gemini}.');
+    this.mensajeRevision.set( `Etiqueta guardada. Gemini eligió ${registro.etiqueta_gemini}.`,);
     await this.cargarEvaluacion()
   } catch {
     this.mensajeRevision.set('No se pudo conectar con FastAPI.');

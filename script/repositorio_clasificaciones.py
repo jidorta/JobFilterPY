@@ -43,9 +43,21 @@ def buscar_clasificacion_postgres(conexion,enlace):
         )
         return cursor.fetchone()
 
-def leer_clasificaciones_postgres(enlaces: list[str])-> dict:
-    if not enlaces:
+def leer_clasificaciones_postgres(enlaces: list[str] | None = None )-> dict:
+    if enlaces == []:
         return{}
+
+    consulta = """
+        SELECT enlace, nombre, descripcion, clasificacion, motivo
+        FROM public.clasificaciones_jobicy
+    """
+    parametros = ()
+
+    if enlaces is not None:
+        consulta += " WHERE enlace = ANY(%s)"
+        parametros = (enlaces,)
+
+    consulta +=  " ORDER BY enlace"
 
     with psycopg.connect(
         host="127.0.0.1",
@@ -55,12 +67,5 @@ def leer_clasificaciones_postgres(enlaces: list[str])-> dict:
         connect_timeout=5,
     ) as conexion:
         with conexion.cursor(row_factory=dict_row) as cursor:
-            cursor.execute(
-                """
-                SELECT enlace, nombre, descripcion, clasificacion, motivo
-                FROM public.clasificaciones_jobicy
-                WHERE enlace = ANY(%s)
-                """,
-                (enlaces,),
-            )
+            cursor.execute(consulta,parametros)            
             return{fila["enlace"]: fila for fila in cursor}
