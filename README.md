@@ -24,6 +24,43 @@ desde la terminal, una API REST y una interfaz web.
 Los comandos de esta guía están escritos para PowerShell. Si `python` apunta
 a otro intérprete en tu equipo, usa el Python con el que instalaste las dependencias.
 
+## PostgreSQL para las clasificaciones de Jobicy
+
+JobFilterPY usa PostgreSQL para guardar y reutilizar las clasificaciones
+de Gemini. Las ofertas descargadas se guardan en `salidas/jobicy.json`
+y las etiquetas manuales en `salidas/jobicy_evaluacion.json`.
+
+Con Docker Desktop abierto, ejecuta desde la raíz del proyecto:
+
+```powershell
+docker compose up -d postgres
+Get-Content .\sql\001_clasificaciones_jobicy.sql -Raw |
+    docker compose exec -T postgres psql -U jobfilter -d jobfilter -v ON_ERROR_STOP=1
+```
+
+La conexión local usa la base de datos `jobfilter`, el usuario `jobfilter`
+y el puerto `5433`. Antes de arrancar FastAPI, configura `PGPASSWORD`
+en la misma ventana de PowerShell:
+
+```powershell
+$clavePostgres = Read-Host "Contraseña de PostgreSQL" -AsSecureString
+$env:PGPASSWORD = [System.Net.NetworkCredential]::new("", $clavePostgres).Password
+python -m uvicorn script.api:app --reload
+```
+
+### Importar clasificaciones de una versión anterior
+
+Si ya tienes `salidas/jobicy_clasificacion.json`, puedes copiar sus
+clasificaciones a PostgreSQL desde la raíz del proyecto:
+
+```powershell
+python -m script.importar_clasificaciones_postgres
+```
+
+El importador pide la contraseña al ejecutarse. Puedes repetir la
+importación sin duplicar filas ni sobrescribir las que ya existen.
+Si empiezas desde cero, puedes saltarte este paso.
+
 ## Ejecutar la aplicación web en local
 
 Abre una terminal en la **raíz del repositorio** e inicia FastAPI:
@@ -256,9 +293,10 @@ También puedes usarlo directamente en la API:
 
 `GET /ofertas?fuente=jobicy&clasificacion_ia=backend_java`
 
-El filtro usa las etiquetas guardadas en `salidas/jobicy_clasificacion.json`.
-Si aún no has generado ese archivo, ejecuta primero `python -m script.clasificar_jobicy`.
-Una vez guardadas las etiquetas, cada búsqueda reutiliza el JSON local.
+El filtro usa las etiquetas de Gemini guardadas en PostgreSQL. Si aún
+no has clasificado las ofertas de Jobicy, arranca PostgreSQL y ejecuta
+`python -m script.clasificar_jobicy` desde la raíz del proyecto. Cada
+búsqueda reutiliza las etiquetas guardadas, sin volver a llamar a Gemini.
 
 
 #### Evaluar las etiquetas de Gemini
