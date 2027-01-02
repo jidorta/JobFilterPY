@@ -1,4 +1,5 @@
 import json
+import pytest
 
 from script import api
 
@@ -7,6 +8,35 @@ from fastapi.testclient import TestClient
 from script.api import app
 
 cliente = TestClient(app)
+
+@pytest.fixture
+def clasificaciones_simuladas(monkeypatch):
+    guardadas = {}
+
+    def leer(enlaces=None):
+        if enlaces is None:
+            return guardadas
+
+        return {
+            enlace: guardadas[enlace]
+            for enlace in enlaces
+            if enlace in guardadas
+        }
+    monkeypatch.setattr(api,"leer_clasificaciones_postgres", leer)
+    return guardadas 
+
+
+@pytest.fixture
+def oferta_clasificada(clasificaciones_simuladas):
+    oferta = {
+        "enlace": "https://example.com/1",
+        "nombre": "Backend Java",
+        "descripcion": "Desarrollo de APIs con Java.",
+        "clasificacion": "backend_java",
+        "motivo": "Java es un requisito.",
+    }
+    clasificaciones_simuladas[oferta["enlace"]] = oferta
+    return oferta
 
 def test_listar_ofertas_rechaza_intervalo_invertido():
     respuesta = cliente.get(
@@ -29,7 +59,6 @@ def test_listar_ofertas_filtra_java_remoto():
     )
 
     assert respuesta.status_code == 200
-
     datos = respuesta.json()
     assert datos["total"] == 1
     assert len(datos["ofertas"]) == 1
@@ -77,11 +106,8 @@ def test_listar_ofertas_pagina_los_resultados():
         "Administrador de sistemas",
     ]
 
-def test_filtra_clasificacion_ia_antes_de_paginar(tmp_path, monkeypatch):
-    salidas = tmp_path / "salidas"
-    salidas.mkdir()
-    monkeypatch.setattr(api,"DATOS", tmp_path / "datos")
-
+def test_filtra_clasificacion_ia_antes_de_paginar(monkeypatch, clasificaciones_simuladas):
+   
     oferta_base = {
         "fecha": "2026-12-25",
         "descripcion": "Experiencia con Java",
@@ -89,121 +115,96 @@ def test_filtra_clasificacion_ia_antes_de_paginar(tmp_path, monkeypatch):
         "modalidad": "remoto",
     }
 
-    ofertas = [
-        {**oferta_base, "nombre": "Full-Stack Engineer", "enlace": "https://example.com/1"},
-        {**oferta_base, "nombre": "Backend Java", "enlace": "https://example.com/2"},
-    ]
+    full_stack = {
+        **oferta_base,
+        "enlace": "https://example.com/1",
+        "nombre": "Full-Stack Engineer",
+    }
+    backend = {
+        **oferta_base,
+        "enlace": "https://example.com/2",
+        "nombre": "Backend Java",
+    }
 
-    monkeypatch.setattr(api,"leer_ofertas_jobicy", lambda ruta: ofertas)
+    monkeypatch.setattr(api,"leer_ofertas_jobicy", lambda ruta: [full_stack, backend])
+    clasificaciones_simuladas[backend["enlace"]] = {
+        **full_stack,
+        "clasificacion": "otro_perfil",
+        "motivo": "Java figura como un plus.",
+    } 
 
-    clasificaciones = [
-        {
-            "enlace": ofertas[0]["enlace"],
-            "clasificacion": "otro_perfil",
-            "motivo": "Java figura como un plus.",
-        },
-
-        {
-            "enlace": ofertas[1]["enlace"],
-            "clasificacion": "backend_java",
-            "motivo": "El puesto desarrolla servicios en Java.",
-        },
-    ]
-    (salidas / "jobicy_clasificacion.json").write_text(
-        json.dumps(clasificaciones), encoding="utf-8"
-    )
+    clasificaciones_simuladas[backend["enlace"]] = {
+        **backend,
+        "clasificacion": "backend_java",
+        "motivo": "El puesto desarrolla servicios en Java"
+    }
 
     respuesta = cliente.get(
         "/ofertas",
-        params={
+        params= {
             "fuente": "jobicy",
             "clasificacion_ia": "backend_java",
-            "limite": 1
-        
-        }
+        },
     )
-
-    assert respuesta.status_code == 200
+ 
+    assert respuesta.status_code == 200, respuesta.text
     datos = respuesta.json()
-    assert datos ["total"] == 1
-    assert[oferta["nombre"] for oferta in datos["ofertas"]]==["Backend Java"]
+    assert datos["total"] == 1
+    assert[oferta["nombre"] for oferta in datos["ofertas"]] == ["Backend Java"]
 
     respuesta = cliente.get(
         "/ofertas",
-        params={"fuente": "jobicy", "clasificacion_ia": "dudosa"},
+        params={"fuente": "jobicy", "clasificacion_ia": "dudosa"}, 
     )
 
-    assert respuesta.status_code == 200
+    assert respuesta.status_code == 200, respuesta.text
     assert respuesta.json() == {"total": 0, "ofertas": []}
 
-
-def test_muestra_oferta_pendiente_sin_revelar_etiqueta(tmp_path,monkeypatch):
-    salidas = tmp_path / "salidas"
-    salidas.mkdir()
-    monkeypatch.setattr(api,"DATOS", tmp_path / "datos")
-
-    oferta ={
-        "enlace": "https://example.com/1",
-        "nombre": "Backend Java",
-        "descripcion": "Desarrollo de APIs con Java.",
-        "clasificacion": "backend_java",
-        "motivo": "Java es un requisito.",
-    }
-    (salidas / "jobicy_clasificacion.json").write_text(
-        json.dumps([oferta]),encoding="utf-8"
-    )
+def test_muestra_oferta_pendiente_sin_revelar_etiqueta(
+        tmp_path,monkeypatch, oferta_clasificada
+):
+    monkeypatch.setattr(api, "DATOS", tmp_path / "datos")
 
     respuesta = cliente.get("/evaluacion/jobicy/pendiente")
 
-    assert respuesta.status_code == 200
+    assert respuesta.status_code == 200, respuesta.text
     assert respuesta.json() == {
         "oferta": {
-            "enlace": oferta["enlace"],
-            "nombre": oferta["nombre"],
-            "descripcion": oferta["descripcion"],
+            "enlace": oferta_clasificada["enlace"],
+            "nombre": oferta_clasificada["nombre"],
+            "descripcion": oferta_clasificada["descripcion"],
         }
     }
 
-    
-def test_guarda_etiqueta_manual_y_retirala_de_pendientes(tmp_path,monkeypatch):
-    salidas = tmp_path / "salidas"
-    salidas.mkdir()
-    monkeypatch.setattr(api,"DATOS", tmp_path/ "datos")  
 
-    oferta = {
-        "enlace": "https://example.com/1",
-        "nombre": "Backend Java",
-        "descripcion": "Desarrollo de APIs con Java.",
-        "clasificacion": "backend_java",
-        "motivo": "Java es un requisito.",
-    }
-    (salidas / "jobicy_clasificacion.json").write_text(
-        json.dumps([oferta]), encoding="utf-8"
+def test_guarda_etiqueta_manual_y_retirala_de_pendientes(
+        tmp_path, monkeypatch, oferta_clasificada
+):
+        salidas = tmp_path / "salidas"
+        salidas.mkdir()
+        monkeypatch.setattr(api, "DATOS", tmp_path / "datos")
 
-    )
+        peticion = {
+            "enlace": oferta_clasificada["enlace"],
+            "etiqueta_manual": "dudosa",
+        }
+        respuesta = cliente.post("/evaluacion/jobicy/etiquetas", json=peticion)
 
-    peticion = {"enlace": oferta["enlace"], "etiqueta_manual": "dudosa"}
-    respuesta = cliente.post("/evaluacion/jobicy/etiquetas", json=peticion)
+        assert respuesta.status_code == 200, respuesta.text
+        registro = respuesta.json()
+        assert registro["etiqueta_manual"] == "dudosa"
+        assert registro["etiqueta_gemini"] == "backend_java"
 
-    assert respuesta.status_code == 200
-    registro = respuesta.json()
-    assert registro["etiqueta_manual"] == "dudosa"
-    assert registro["etiqueta_gemini"] == "backend_java"
+        repetida = cliente.post("/evaluacion/jobicy/etiquetas", json=peticion)
+        assert repetida.status_code == 200, repetida.text
+        assert repetida.json() == registro
 
-    repetida = cliente.post("/evaluacion/jobicy/etiquetas",json=peticion)
-    assert repetida.status_code == 200
-    assert repetida.json() == registro
+        ruta = salidas / "jobicy_evaluacion.json"
+        assert json.loads(ruta.read_text(encoding="utf-8")) == [registro]
 
-    ruta = salidas / "jobicy_evaluacion.json"
-    assert json.loads(ruta.read_text(encoding="utf-8")) == [registro]
-
-    pendiente = cliente.get("/evaluacion/jobicy/pendiente")
-    assert pendiente.status_code == 200
-    assert pendiente.json() == {"oferta": None}
-
-
-
-
+        pendiente = cliente.get("/evaluacion/jobicy/pendiente")
+        assert pendiente.status_code == 200, pendiente.text
+        assert pendiente.json() == {"oferta": None}
 
 def test_listar_ofertas_ordena_por_fecha_antes_de_paginar():
     respuesta = cliente.get(
@@ -212,9 +213,9 @@ def test_listar_ofertas_ordena_por_fecha_antes_de_paginar():
     )
 
     assert respuesta.status_code == 200
-
     datos = respuesta.json()
     assert datos["total"] == 4
+
     assert [oferta["fecha"] for oferta in datos["ofertas"]] == [
         "2026-12-13",
         "2026-12-13",

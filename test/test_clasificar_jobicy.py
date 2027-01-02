@@ -1,15 +1,34 @@
-import json
 import pytest
 
 from script import clasificar_jobicy
 
-def test_reanuda_clasificacion_despues_de_un_fallo(tmp_path, monkeypatch):
-    salidas = tmp_path / "salidas"
-    salidas.mkdir()
-    monkeypatch.setattr(clasificar_jobicy,"BASE", tmp_path)
+@pytest.fixture
+def clasificaciones_simuladas(monkeypatch):
+    guardadas = {}
 
+    def leer(enlaces):
+        return{
+            enlace: guardadas[enlace]
+            for enlace in enlaces
+            if enlace in guardadas
+        }
+    def guardar(clasificacion):
+        guardadas[clasificacion["enlace"]] = clasificacion.copy()
+        
+    monkeypatch.setattr(
+        clasificar_jobicy,"leer_clasificaciones_postgres", leer
+    )
+    monkeypatch.setattr(
+        clasificar_jobicy,"guardar_clasificacion_jobicy", guardar
+    )
+    return guardadas
+
+
+def test_reanuda_clasificacion_despues_de_un_fallo(
+    monkeypatch, clasificaciones_simuladas
+):
     ofertas = [
-         {
+        {
             "enlace": "https://example.com/1",
             "nombre": "Backend Java",
             "descripcion": "Desarrollo de APIs con Java.",
@@ -17,13 +36,12 @@ def test_reanuda_clasificacion_despues_de_un_fallo(tmp_path, monkeypatch):
         {
             "enlace": "https://example.com/2",
             "nombre": "Servicios Java",
-            "descripcion": "Desarrollo de servicios con Java.",
+            "descripcion": "Desarrollo de servicios con Java.", 
         },
     ]
     monkeypatch.setattr(
         clasificar_jobicy,"leer_ofertas_jobicy", lambda ruta: ofertas
     )
-
     llamadas = []
     fallo_simulado = True
 
@@ -31,18 +49,16 @@ def test_reanuda_clasificacion_despues_de_un_fallo(tmp_path, monkeypatch):
         llamadas.append(oferta["titulo"])
         if fallo_simulado and oferta["titulo"] == "Servicios Java":
             raise RuntimeError("Fallo simulado de Gemini")
-        return{"clasificacion":"backend_java","motivo": "Respuesta de prueba."}
+        return {"clasificacion": "backend_java", "motivo": "Respuesta de prueba."}
 
     monkeypatch.setattr(
-        clasificar_jobicy,"clasificar_con_gemini",gemini_simulado
+        clasificar_jobicy,"clasificar_con_gemini", gemini_simulado
     )
 
-    with pytest.raises(RuntimeError,match="Fallo simulado de Gemini"):
+    with pytest.raises(RuntimeError, match="Fallo simulado de Gemini"):
         clasificar_jobicy.main([])
 
-    ruta = salidas / "jobicy_clasificacion.json"
-    guardadas = json.loads(ruta.read_text(encoding="utf-8"))
-    assert[oferta["nombre"] for oferta in guardadas] == ["Backend Java"]
+    assert list(clasificaciones_simuladas) == [ofertas[0]["enlace"]]
 
     llamadas.clear()
     fallo_simulado = False
@@ -50,18 +66,15 @@ def test_reanuda_clasificacion_despues_de_un_fallo(tmp_path, monkeypatch):
     clasificar_jobicy.main([])
 
     assert llamadas == ["Servicios Java"]
-    guardadas = json.loads(ruta.read_text(encoding="utf-8"))
-
-    assert {oferta["nombre"] for oferta in guardadas} == {
-        "Backend Java",
-        "Servicios Java",
+    assert set(clasificaciones_simuladas) == {
+        ofertas[0]["enlace"], 
+        ofertas[1]["enlace"],
     }
 
 
-def test_reclasifica_solo_la_oferta_que_cambio(tmp_path,monkeypatch):
-    (tmp_path / "salidas").mkdir()
-    monkeypatch.setattr(clasificar_jobicy,"BASE",tmp_path)
-
+def test_reclasifica_solo_la_oferta_que_cambio(
+    monkeypatch, clasificaciones_simuladas
+):
     ofertas = [
         {
             "enlace": "https://example.com/1",
@@ -75,25 +88,31 @@ def test_reclasifica_solo_la_oferta_que_cambio(tmp_path,monkeypatch):
         },
     ]
     monkeypatch.setattr(
-        clasificar_jobicy,"leer_ofertas_jobicy",lambda ruta: ofertas
+        clasificar_jobicy,"leer_ofertas_jobicy", lambda ruta: ofertas
     )
 
     llamadas = []
 
     def gemini_simulado(oferta):
         llamadas.append(oferta["titulo"])
-        return {"clasificacion": "backend_java", "motivo": "Respuesta de prueba. "}
+        return {"clasificacion": "backend_java", "motivo": "Respuesta de prueba."}
+
 
     monkeypatch.setattr(
-        clasificar_jobicy,"clasificar_con_gemini",gemini_simulado
+        clasificar_jobicy,"clasificar_con_gemini", gemini_simulado
     )
 
     clasificar_jobicy.main([])
-    assert llamadas == ["Backend Java","Full-Stack Engineer"]
+    assert llamadas == ["Backend Java", "Full-Stack Engineer"]
 
     llamadas.clear()
-    ofertas[1]["descripcion"] = "Desarrollo de servicios backend con Java."
+    nueva_descripcion = "Desarrollo de servicios backend con Java."
+    ofertas[1]["descripcion"] = nueva_descripcion
 
     clasificar_jobicy.main([])
-    assert llamadas == ["Full-Stack Engineer"]
 
+    assert llamadas == ["Full-Stack Engineer"]
+    assert(
+         clasificaciones_simuladas[ofertas[1]["enlace"]]["descripcion"]
+        == nueva_descripcion 
+    )
